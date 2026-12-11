@@ -1,0 +1,102 @@
+import 'fake-indexeddb/auto';
+import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/preact';
+import type { ComponentChildren } from 'preact';
+import { Review } from '../src/ui/screens/Review';
+import { Mistakes } from '../src/ui/screens/Mistakes';
+import { MyWords } from '../src/ui/screens/MyWords';
+import { Settings } from '../src/ui/screens/Settings';
+import { Today } from '../src/ui/screens/Today';
+import { AppContext, AppProvider, type AppState } from '../src/ui/state';
+import {
+  DEFAULT_SETTINGS, allCards, putCards, addMistake, listMistakes, saveLessonResult, getLessonProgress, saveCustomWord, saveList,
+  listCustomWords,
+} from '../src/lib/repo';
+import { gradeCard, newCard } from '../src/lib/srs';
+import type { QueueItem } from '../src/lib/types';
+import { freshDb } from './helpers';
+
+vi.mock('../src/content/index', () => import('./fixtures/content'));
+vi.mock('../src/lib/lessonBuilder', async (orig) => ({
+  ...(await orig<typeof import('../src/lib/lessonBuilder')>()),
+  wordExercise: (w: { id: string; ar: string; ru: string }, dir: string): QueueItem => ({
+    key: `w:${w.id}:${dir}`, wordId: w.id, source: 'auto', ex: { kind: 'speak', ar: w.ar, ru: w.ru },
+  }),
+}));
+
+beforeEach(freshDb);
+afterEach(cleanup);
+
+const state = (o: Partial<AppState> = {}): AppState => ({
+  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, recog: false, refresh: () => {}, version: 0, ...o,
+});
+const wrap = (ui: ComponentChildren) => render(<AppContext.Provider value={state()}>{ui}</AppContext.Provider>);
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+const past = new Date(2026, 0, 1);
+const learned = (id: string) => gradeCard(newCard(id, 'recog', 'course', past), 3, past);
+
+test('review grades each answer immediately', async () => {
+  await putCards([learned('s1.kitab'), learned('s1.bayt'), learned('s1.qalam')]);
+  wrap(<Review />);
+  await screen.findByText('Произнесите вслух');
+  click('Получилось');
+  click('Дальше');
+  await waitFor(async () => expect((await allCards()).filter((c) => c.fsrs.reps === 2)).toHaveLength(1));
+});
+
+test('custom word: adding creates two cards and appears in review as a flashcard', async () => {
+  wrap(<MyWords />);
+  click(await screen.findByRole('button', { name: 'Добавить слово' }).then((b) => b.textContent!));
+  fireEvent.input(screen.getByLabelText('Арабский'), { target: { value: 'نُورٌ' } });
+  fireEvent.input(screen.getByLabelText('Перевод'), { target: { value: 'свет' } });
+  click('Сохранить');
+  await waitFor(async () => expect(await allCards()).toHaveLength(2));
+  expect((await allCards()).map((c) => c.id).sort()[0]).toMatch(/\|recall$/);
+  cleanup();
+  wrap(<Review />);
+  expect(await screen.findByRole('button', { name: 'Показать ответ' })).toBeTruthy();
+});
+
+test('duplicate custom word in the same list shows a warning', async () => {
+  await saveCustomWord({ id: 'c1', ar: 'نُورٌ', ru: 'свет', listId: 'default', createdAt: past.toISOString() });
+  wrap(<MyWords />);
+  click(await screen.findByRole('button', { name: 'Добавить слово' }).then((b) => b.textContent!));
+  fireEvent.input(screen.getByLabelText('Арабский'), { target: { value: 'نور' } });
+  fireEvent.input(screen.getByLabelText('Перевод'), { target: { value: 'свет' } });
+  click('Сохранить');
+  expect(await screen.findByText(/уже есть в этом списке/)).toBeTruthy();
+  expect(await listCustomWords()).toHaveLength(1);
+});
+
+test('disabled list is excluded from the due count', async () => {
+  await saveList({ id: 'off', name: 'Выключенный', active: false });
+  await saveCustomWord({ id: 'c1', ar: 'نُورٌ', ru: 'свет', listId: 'off', createdAt: past.toISOString() });
+  await putCards([gradeCard(newCard('c1', 'recog', 'custom', past), 3, past), learned('s1.kitab')]);
+  wrap(<Today />);
+  expect(await screen.findByText('Повторить: 1')).toBeTruthy();
+});
+
+test('mistake disappears after a correct answer', async () => {
+  const item: QueueItem = { key: 's1.1#0', source: 'authored', ex: { kind: 'speak', ar: 'مَرْحَبًا', ru: 'привет' } };
+  await addMistake(item, past);
+  wrap(<Mistakes />);
+  await screen.findByText('Произнесите вслух');
+  click('Получилось');
+  click('Дальше');
+  await waitFor(async () => expect(await listMistakes(10)).toEqual([]));
+});
+
+test('import of a bad file shows the Russian error and keeps progress', async () => {
+  await saveLessonResult('r0.1', 1, past);
+  wrap(<Settings />);
+  const input = (await screen.findByLabelText('Загрузить из файла')) as HTMLInputElement;
+  fireEvent.change(input, { target: { files: [new File(['это не JSON'], 'x.json', { type: 'application/json' })] } });
+  expect(await screen.findByText(/не похож на резервную копию/)).toBeTruthy();
+  expect(Object.keys(await getLessonProgress())).toEqual(['r0.1']);
+});
+
+test('settings change the font scale of Arabic text', async () => {
+  render(<AppProvider><Settings /></AppProvider>);
+  const slider = (await screen.findByLabelText('Размер арабского текста')) as HTMLInputElement;
+  fireEvent.input(slider, { target: { value: '1.4' } });
+  await waitFor(() => expect(document.documentElement.style.getPropertyValue('--ar-scale')).toBe('1.4'));
+});
