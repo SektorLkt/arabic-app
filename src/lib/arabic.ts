@@ -6,7 +6,9 @@ const ARABIC_LETTER_RE = /[ء-يٱ-ۓ]/;
 const QURAN_MARK_ONLY_RE = /^[ۖ-ۭ]+$/;
 const PUNCT_RE = /[؟،؛.!?,:"«»()\-]/g;
 
-export const BASMALA = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+/** Basmala exactly as in the Tanzil simple text (shadda precedes the vowel). */
+export const BASMALA =
+  '\u0628\u0650\u0633\u0652\u0645\u0650 \u0627\u0644\u0644\u0651\u064E\u0647\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0670\u0646\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
 
 export function hasArabic(s: string): boolean {
   return ARABIC_LETTER_RE.test(s);
@@ -60,7 +62,11 @@ export function quranTokens(ayah: string): string[] {
 
 export function stripBasmala(text: string, surah: number, ayah: number): string {
   if (ayah !== 1 || surah === 1 || surah === 9) return text;
-  if (text.startsWith(BASMALA + ' ')) return text.slice(BASMALA.length + 1);
+  // Compare canonically (harakat order may differ) but cut the original text untouched.
+  const words = text.split(' ');
+  const n = BASMALA.split(' ').length;
+  if (words.length > n && words.slice(0, n).join(' ').normalize('NFC') === BASMALA.normalize('NFC'))
+    return words.slice(n).join(' ');
   return text;
 }
 

@@ -54,3 +54,10 @@ test('hasArabic and stripHarakat', () => {
 test('tokensWithoutHarakat finds bare Arabic words, ignores single letters and Russian', () => {
   expect(tokensWithoutHarakat('كِتَابٌ كتاب ب книга')).toEqual(['كتاب']);
 });
+
+test('stripBasmala handles shadda/vowel order as in the Tanzil source', () => {
+  // source order: shadda (U+0651) before fatha (U+064E)
+  const src = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+  expect(stripBasmala(src + ' قُلْ', 112, 1)).toBe('قُلْ');
+  expect(BASMALA).toBe(src);
+});
