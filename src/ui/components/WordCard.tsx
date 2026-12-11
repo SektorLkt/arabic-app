@@ -1,6 +1,7 @@
 import type { Word } from '../../content/schema';
 import { ArabicText } from './ArabicText';
 import { SpeakButton } from './SpeakButton';
+import { AyahExample } from './AyahExample';
 
 export function WordCard({ word }: { word: Word }) {
   return (
@@ -14,6 +15,7 @@ export function WordCard({ word }: { word: Word }) {
         <p class="small muted">Корень: <ArabicText text={word.root} size={1.2} /></p>
       )}
       {word.note && <p class="small">{word.note}</p>}
+      {word.example && <AyahExample refTo={word.example} />}
     </div>
   );
 }
