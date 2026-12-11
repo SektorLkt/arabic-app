@@ -25,6 +25,8 @@ const ChoiceSchema = z.object({
   answer: z.number().int(),
   explain: z.string(),
   hint: z.string().optional(),
+  /** Seconds to answer (reading track only); time out counts as wrong. */
+  timeLimit: z.number().int().positive().optional(),
 });
 const TilesSchema = z.object({
   kind: z.literal('tiles'),

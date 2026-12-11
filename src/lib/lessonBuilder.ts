@@ -90,6 +90,11 @@ function interleave<T>(main: T[], extra: T[]): T[] {
   return [...out, ...main.slice(i), ...extra.slice(j)];
 }
 
+/** A choice that is only heard (audio, no written word) cannot be done without an Arabic voice. */
+function needsVoice(ex: Exercise): boolean {
+  return ex.kind === 'choice' && !!ex.audio && !ex.ar;
+}
+
 function findLesson(course: Course, lessonId: string) {
   for (const section of course.sections) {
     const lesson = section.lessons.find((l) => l.id === lessonId);
@@ -104,7 +109,9 @@ export function buildLessonQueue(
   opts: { rng: Rng; tts: boolean; knownWordIds: string[] },
 ): QueueItem[] {
   const { section, lesson } = findLesson(course, lessonId);
-  const authored: QueueItem[] = lesson.exercises.map((ex, i) => ({ key: `${lessonId}#${i}`, ex, source: 'authored' }));
+  const authored: QueueItem[] = lesson.exercises
+    .map((ex, i): QueueItem => ({ key: `${lessonId}#${i}`, ex, source: 'authored' }))
+    .filter((it) => opts.tts || !needsVoice(it.ex));
   if (lesson.surah !== undefined) return authored;
 
   const vocab = new Map(section.vocab.map((w) => [w.id, w]));
@@ -140,6 +147,7 @@ export function buildSectionTest(course: Course, sectionId: string, opts: { rng:
     l.exercises
       .map((ex, i) => ({ key: `${l.id}#${i}`, ex, source: 'authored' as const }))
       .filter((it) => ['choice', 'tiles', 'typed', 'passage'].includes(it.ex.kind))
+      .filter((it) => opts.tts || !needsVoice(it.ex))
       .map((it) => {
         if (it.ex.kind !== 'choice' || it.ex.hint === undefined) return it;
         const { hint: _hint, ...rest } = it.ex;

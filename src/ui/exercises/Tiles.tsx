@@ -12,6 +12,7 @@ function shuffled<T>(xs: T[]): T[] {
   return a;
 }
 
+/** Harakat count: in reading lessons tiles can differ only by a vowel sign. */
 export function Tiles({ ex, done, onResult }: ExProps<'tiles'>) {
   const bank = useMemo(() => shuffled([...ex.answer, ...ex.distractors].map((t, i) => ({ t, i }))), [ex]);
   const [chosen, setChosen] = useState<number[]>([]);
@@ -21,7 +22,7 @@ export function Tiles({ ex, done, onResult }: ExProps<'tiles'>) {
   const check = () => {
     const got = chosen.map((i) => byId.get(i)!).join(' ');
     const want = ex.answer.join(' ');
-    const same = arabic ? normalizeArabic(got) === normalizeArabic(want) : got.trim().toLowerCase() === want.trim().toLowerCase();
+    const same = arabic ? normalizeArabic(got, { keepHarakat: true }) === normalizeArabic(want, { keepHarakat: true }) : got.trim().toLowerCase() === want.trim().toLowerCase();
     onResult({ correct: same, answer: want, explain: ex.explain });
   };
 

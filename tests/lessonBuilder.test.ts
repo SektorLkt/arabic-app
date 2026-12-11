@@ -102,3 +102,14 @@ test('reading section test strips hints', () => {
   expect(t.length).toBeGreaterThan(0);
   expect(t.some((i) => i.ex.kind === 'choice' && i.ex.hint)).toBe(false);
 });
+
+test('authored listening exercises are skipped without a voice', () => {
+  const c = structuredClone(course);
+  c.sections[1].lessons[0].exercises.push({ kind: 'choice', prompt: 'Прослушайте', audio: 'قَلْبٌ', options: ['قَلْبٌ', 'كَلْبٌ'], answer: 0, explain: 'e' });
+  const withVoice = buildLessonQueue(c, 's1.1', opts({ tts: true }));
+  const noVoice = buildLessonQueue(c, 's1.1', opts({ tts: false }));
+  expect(withVoice.some((i) => i.key === 's1.1#4')).toBe(true);
+  expect(noVoice.some((i) => i.key === 's1.1#4')).toBe(false);
+  c.sections[1].testSize = 100;
+  expect(buildSectionTest(c, 's1', { rng: seeded(1), tts: false }).some((i) => i.key === 's1.1#4')).toBe(false);
+});

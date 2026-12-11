@@ -10,11 +10,26 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
   const { tts, settings } = useApp();
   const [picked, setPicked] = useState<number | null>(null);
   const [hint, setHint] = useState(false);
+  const [left, setLeft] = useState(ex.timeLimit ?? 0);
   const listening = !!ex.audio && !ex.ar;
 
   useEffect(() => {
     if (listening && tts) speak(ex.audio!, settings.ttsRate);
   }, []);
+
+  // Countdown: the display ticks each second; one timer ends the attempt as wrong.
+  useEffect(() => {
+    if (!ex.timeLimit || done) return;
+    const tick = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000);
+    const end = setTimeout(
+      () => onResult({ correct: false, answer: ex.options[ex.answer], note: 'Время вышло.', explain: ex.explain }),
+      ex.timeLimit * 1000,
+    );
+    return () => {
+      clearInterval(tick);
+      clearTimeout(end);
+    };
+  }, [done]);
 
   const pick = (i: number) => {
     if (done) return;
@@ -25,6 +40,7 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
   return (
     <div>
       <p class="prompt">{ex.prompt}</p>
+      {ex.timeLimit && !done && <p class="timer" aria-live="polite">⏱ {left} с</p>}
       {ex.ar && (
         <div class="row ar-big" style={{ justifyContent: 'center' }}>
           <ArabicText text={ex.ar} size={2.2} />

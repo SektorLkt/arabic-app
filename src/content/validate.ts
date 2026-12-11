@@ -92,6 +92,7 @@ function validateLesson(sec: Section, lesson: Lesson, vocab: Map<string, unknown
     if (ex.kind === 'choice') {
       checkChoice(w, ex.options, ex.answer, out);
       if (ex.hint !== undefined && sec.track !== 'reading') out.push(`${w}: подсказка чтения разрешена только в разделе чтения`);
+      if (ex.timeLimit !== undefined && sec.track !== 'reading') out.push(`${w}: ограничение времени разрешено только в разделе чтения`);
     }
     if (ex.kind === 'passage') ex.questions.forEach((q, j) => checkChoice(`${w}, вопрос ${j + 1}`, q.options, q.answer, out));
     if ((ex.kind === 'choice' || ex.kind === 'tiles' || ex.kind === 'typed') && !ex.explain.trim())

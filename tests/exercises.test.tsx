@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { render, screen, fireEvent, waitFor } from '@testing-library/preact';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/preact';
 import type { ComponentChildren } from 'preact';
 import { ExerciseView } from '../src/ui/exercises/ExerciseView';
 import { Flashcard } from '../src/ui/exercises/Flashcard';
@@ -82,6 +82,28 @@ test('tiles: correct order passes, wrong order fails', () => {
   fireEvent.click(screen.getByRole('button', { name: 'هٰذَا' }));
   fireEvent.click(screen.getByRole('button', { name: 'Проверить' }));
   expect(screen.getByText('Неверно')).toBeTruthy();
+});
+
+test('tiles: a syllable with the same letters but other harakat is wrong', () => {
+  const ex: Exercise = { kind: 'tiles', prompt: 'Соберите', answer: ['كِ', 'تَا', 'بٌ'], distractors: ['كَ'], explain: 'كِتَابٌ' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+  for (const t of ['كَ', 'تَا', 'بٌ']) fireEvent.click(screen.getByRole('button', { name: t }));
+  fireEvent.click(screen.getByRole('button', { name: 'Проверить' }));
+  expect(screen.getByText('Неверно')).toBeTruthy();
+});
+
+test('choice with a time limit: time out counts as wrong', () => {
+  vi.useFakeTimers();
+  try {
+    const ex: Exercise = { kind: 'choice', prompt: 'Как читается?', ar: 'بَابٌ', options: ['баабун', 'таабун'], answer: 0, explain: 'ب', timeLimit: 8 };
+    wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+    expect(screen.getByText(/8 с/)).toBeTruthy();
+    act(() => { vi.advanceTimersByTime(8100); });
+    expect(screen.getByText('Неверно')).toBeTruthy();
+    expect(screen.getByText(/Время вышло/)).toBeTruthy();
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 test('match: all pairs without mistakes is correct', () => {

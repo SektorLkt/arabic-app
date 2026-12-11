@@ -95,3 +95,12 @@ test('choice, tiles and typed need an explanation', () => {
 test('real course is valid', () => {
   expect(validateCourse(real.course, real.surahs, real.quran)).toEqual([]);
 });
+
+test('timeLimit only in the reading track', () => {
+  const c = clone(course);
+  c.sections[1].lessons[0].exercises[0] = { kind: 'choice', prompt: 'x', options: ['а', 'б'], answer: 0, explain: 'e', timeLimit: 8 };
+  expect(errs(c)).toEqual(has('ограничение времени'));
+  const r = clone(course);
+  r.sections[0].lessons[0].exercises[0] = { kind: 'choice', prompt: 'x', options: ['а', 'б'], answer: 0, explain: 'e', timeLimit: 8 };
+  expect(errs(r)).toEqual([]);
+});
