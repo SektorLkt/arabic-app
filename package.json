@@ -1,0 +1,35 @@
+{
+  "name": "arabic-app",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "e2e": "playwright test --trace off",
+    "quran:fetch": "node scripts/fetch-quran.mjs",
+    "quran:verify": "node scripts/verify-quran.mjs"
+  },
+  "dependencies": {
+    "@fontsource/amiri": "^5.3.1",
+    "@fontsource/noto-naskh-arabic": "^5.3.1",
+    "idb": "^8.0.4",
+    "preact": "^11.3.0",
+    "ts-fsrs": "^5.4.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@preact/preset-vite": "^2.10.6",
+    "@testing-library/preact": "^3.2.6",
+    "@types/node": "^26.6.12",
+    "fake-indexeddb": "^6.2.9",
+    "jsdom": "^31.2.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  }
+}
