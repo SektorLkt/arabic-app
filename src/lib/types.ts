@@ -21,3 +21,7 @@ export interface QueueItem {
   source: 'authored' | 'auto' | 'old';
 }
 export const TEST_PASS = 0.8;
+
+export interface DayEntry { lessons: number; reviews: number; goalMet: boolean }
+/** Keyed by local date 'YYYY-MM-DD'. */
+export type DayLog = Record<string, DayEntry>;
