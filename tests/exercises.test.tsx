@@ -1,0 +1,152 @@
+import 'fake-indexeddb/auto';
+import { render, screen, fireEvent, waitFor } from '@testing-library/preact';
+import type { ComponentChildren } from 'preact';
+import { ExerciseView } from '../src/ui/exercises/ExerciseView';
+import { Flashcard } from '../src/ui/exercises/Flashcard';
+import { AppContext, type AppState } from '../src/ui/state';
+import { DEFAULT_SETTINGS, listReports } from '../src/lib/repo';
+import type { QueueItem } from '../src/lib/types';
+import type { Exercise } from '../src/content/schema';
+import { freshDb } from './helpers';
+import * as speech from '../src/lib/speech';
+
+vi.mock('../src/lib/speech', async (orig) => ({ ...(await orig<typeof import('../src/lib/speech')>()), recognizeOnce: vi.fn() }));
+
+beforeEach(freshDb);
+
+const state = (o: Partial<AppState> = {}): AppState => ({
+  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, recog: false, refresh: () => {}, version: 0, ...o,
+});
+const wrap = (ui: ComponentChildren, o: Partial<AppState> = {}) => render(<AppContext.Provider value={state(o)}>{ui}</AppContext.Provider>);
+const item = (ex: Exercise): QueueItem => ({ key: 'l#0', ex, source: 'authored' });
+const choice: Exercise = { kind: 'choice', prompt: 'Что значит?', ar: 'بَيْتٌ', options: ['книга', 'дом', 'дверь'], answer: 1, explain: 'بَيْتٌ — дом', hint: 'байтун' };
+
+test('choice: wrong answer shows the correct option and the explanation, then Дальше reports false', async () => {
+  const onAnswer = vi.fn();
+  wrap(<ExerciseView item={item(choice)} onAnswer={onAnswer} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'книга' }));
+  expect(screen.getByText('Неверно')).toBeTruthy();
+  expect(screen.getByText(/Правильный ответ/)).toBeTruthy();
+  expect(screen.getByText('بَيْتٌ — дом')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Дальше' }));
+  expect(onAnswer).toHaveBeenCalledWith(false);
+});
+
+test('choice: right answer reports true', () => {
+  const onAnswer = vi.fn();
+  wrap(<ExerciseView item={item(choice)} onAnswer={onAnswer} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'дом' }));
+  expect(screen.getByText('Верно!')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Дальше' }));
+  expect(onAnswer).toHaveBeenCalledWith(true);
+});
+
+test('choice: hint button only when showHints', () => {
+  const { unmount } = wrap(<ExerciseView item={item(choice)} onAnswer={() => {}} showHints={false} />);
+  expect(screen.queryByRole('button', { name: 'Подсказка' })).toBeNull();
+  unmount();
+  wrap(<ExerciseView item={item(choice)} onAnswer={() => {}} showHints={true} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Подсказка' }));
+  expect(screen.getByText('байтун')).toBeTruthy();
+});
+
+test('typed: own keyboard builds the answer', () => {
+  const onAnswer = vi.fn();
+  const ex: Exercise = { kind: 'typed', prompt: 'Напишите «книга»', accept: ['كِتَابٌ'], harakat: false, explain: 'كِتَابٌ' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={onAnswer} showHints={false} />);
+  for (const k of ['ك', 'ت', 'ا', 'ب']) fireEvent.click(screen.getByRole('button', { name: k }));
+  expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('كتاب');
+  fireEvent.click(screen.getByRole('button', { name: 'Проверить' }));
+  expect(screen.getByText('Верно!')).toBeTruthy();
+});
+
+test('typed: backspace removes the last letter', () => {
+  const ex: Exercise = { kind: 'typed', prompt: 'x', accept: ['بَابٌ'], harakat: false, explain: 'e' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'ب' }));
+  fireEvent.click(screen.getByRole('button', { name: 'ا' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Стереть' }));
+  expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('ب');
+});
+
+test('tiles: correct order passes, wrong order fails', () => {
+  const ex: Exercise = { kind: 'tiles', prompt: 'Это книга', answer: ['هٰذَا', 'كِتَابٌ'], distractors: ['بَيْتٌ'], explain: 'هٰذَا كِتَابٌ' };
+  const { unmount } = wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'هٰذَا' }));
+  fireEvent.click(screen.getByRole('button', { name: 'كِتَابٌ' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Проверить' }));
+  expect(screen.getByText('Верно!')).toBeTruthy();
+  unmount();
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'كِتَابٌ' }));
+  fireEvent.click(screen.getByRole('button', { name: 'هٰذَا' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Проверить' }));
+  expect(screen.getByText('Неверно')).toBeTruthy();
+});
+
+test('match: all pairs without mistakes is correct', () => {
+  const ex: Exercise = { kind: 'match', pairs: [['كِتَابٌ', 'книга'], ['بَيْتٌ', 'дом']] };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'كِتَابٌ' }));
+  fireEvent.click(screen.getByRole('button', { name: 'книга' }));
+  fireEvent.click(screen.getByRole('button', { name: 'بَيْتٌ' }));
+  fireEvent.click(screen.getByRole('button', { name: 'дом' }));
+  expect(screen.getByText('Верно!')).toBeTruthy();
+});
+
+test('speak: falls back to self-assessment when recognition is denied', async () => {
+  vi.mocked(speech.recognizeOnce).mockRejectedValue({ code: 'denied' });
+  const onAnswer = vi.fn();
+  const ex: Exercise = { kind: 'speak', ar: 'مَرْحَبًا', ru: 'привет' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={onAnswer} showHints={false} />, { recog: true });
+  fireEvent.click(screen.getByRole('button', { name: /Сказать/ }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Получилось' })).toBeTruthy());
+  fireEvent.click(screen.getByRole('button', { name: 'Получилось' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Дальше' }));
+  expect(onAnswer).toHaveBeenCalledWith(true);
+});
+
+test('speak: recognised speech close to the target passes', async () => {
+  vi.mocked(speech.recognizeOnce).mockResolvedValue(['مرحبا']);
+  const ex: Exercise = { kind: 'speak', ar: 'مَرْحَبًا', ru: 'привет' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />, { recog: true });
+  fireEvent.click(screen.getByRole('button', { name: /Сказать/ }));
+  await waitFor(() => expect(screen.getByText('Верно!')).toBeTruthy());
+});
+
+test('write: self-check after showing the model', () => {
+  const ex: Exercise = { kind: 'write', ar: 'قَلَمٌ', ru: 'ручка' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Показать образец' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Не похоже' }));
+  expect(screen.getByText('Неверно')).toBeTruthy();
+});
+
+test('passage: all questions right is correct', () => {
+  const ex: Exercise = {
+    kind: 'passage', lines: [{ speaker: 'Ахмад', ar: 'مَا اسْمُكَ؟', ru: 'Как тебя зовут?' }],
+    questions: [{ prompt: 'Что спросил Ахмад?', options: ['имя', 'возраст'], answer: 0, explain: 'اسْمٌ — имя' }],
+  };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'имя' }));
+  expect(screen.getByText('Верно!')).toBeTruthy();
+});
+
+test('report button saves a report', async () => {
+  wrap(<ExerciseView item={item(choice)} lessonId="s1.1" onAnswer={() => {}} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Сообщить об ошибке' }));
+  fireEvent.input(screen.getByPlaceholderText(/Что не так/), { target: { value: 'опечатка в переводе' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Сохранить заметку' }));
+  await waitFor(async () => expect(await listReports()).toHaveLength(1));
+  expect((await listReports())[0]).toMatchObject({ key: 'l#0', lessonId: 's1.1', text: 'опечатка в переводе' });
+});
+
+test('flashcard grades', () => {
+  const onGrade = vi.fn();
+  wrap(<Flashcard word={{ id: 'c1', ar: 'نُورٌ', ru: 'свет', listId: 'default', createdAt: '' }} onGrade={onGrade} />);
+  expect(screen.queryByText('свет')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Показать ответ' }));
+  expect(screen.getByText('свет')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Трудно' }));
+  expect(onGrade).toHaveBeenCalledWith(2);
+});
