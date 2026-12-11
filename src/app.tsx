@@ -1,6 +1,7 @@
 import { AppProvider } from './ui/state';
 import { useRoute } from './ui/router';
 import { TabBar } from './ui/components/TabBar';
+import { UpdateBanner } from './ui/components/UpdateBanner';
 import { Today } from './ui/screens/Today';
 import { Path } from './ui/screens/Path';
 import { Review } from './ui/screens/Review';
@@ -30,6 +31,7 @@ function Shell() {
   }
   return (
     <div class={`app ${focused ? 'focused' : ''}`}>
+      <UpdateBanner />
       {screen}
       {!focused && <TabBar current={route.name} />}
     </div>
