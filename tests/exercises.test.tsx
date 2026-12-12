@@ -181,6 +181,24 @@ test('choice: Arabic options are colored tiles in two columns', () => {
   expect(opts[0].parentElement!.className).toBe('options grid2');
 });
 
+test('choice: three-letter words still fit as tiles', () => {
+  const ex: Exercise = { kind: 'choice', prompt: 'Кто?', options: ['هُوَ', 'هِيَ', 'أَنْتِ'], answer: 0, explain: '' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+  expect(screen.getByRole('button', { name: 'أَنْتِ' }).className).toContain('ar-tile');
+});
+
+test('choice: longer Arabic words and phrases stay a full-width list', () => {
+  // At the largest Arabic size a tile in a 360px screen holds about three letters; «رَخِيصٌ» (4) spills over.
+  for (const options of [['رَخِيصٌ', 'غَالٍ'], ['الصَّيْدَلِيَّةُ قَرِيبٌ', 'الصَّيْدَلِيَّةُ قَرِيبَةٌ']]) {
+    const ex: Exercise = { kind: 'choice', prompt: 'Как сказать?', options, answer: 0, explain: '' };
+    const { unmount } = wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+    const b = screen.getByRole('button', { name: options[0] });
+    expect(b.className).toBe('option');
+    expect(b.parentElement!.className).toBe('options');
+    unmount();
+  }
+});
+
 test('choice: Russian options stay a single column', () => {
   wrap(<ExerciseView item={item(choice)} onAnswer={() => {}} showHints={false} />);
   expect(screen.getByRole('button', { name: 'дом' }).parentElement!.className).toBe('options');

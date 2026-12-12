@@ -4,7 +4,7 @@ import { SpeakButton } from '../components/SpeakButton';
 import { Text } from '../components/Text';
 import { useApp } from '../state';
 import { speak } from '../../lib/tts';
-import { hasArabic } from '../../lib/arabic';
+import { hasArabic, stripHarakat } from '../../lib/arabic';
 import type { ExProps } from './types';
 import { Icon } from '../components/Icon';
 
@@ -14,8 +14,9 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
   const [hint, setHint] = useState(false);
   const [left, setLeft] = useState(ex.timeLimit ?? 0);
   const listening = !!ex.audio && !ex.ar;
-  // Options that are all Arabic (letters, words) become big colored tiles.
-  const tiles = ex.options.every(hasArabic);
+  // Short Arabic options (letters, words of up to three letters) become big colored tiles. Longer ones
+  // stay a full-width list: at the largest Arabic size a tile on a 360px screen holds about three letters.
+  const tiles = ex.options.every((o) => hasArabic(o) && !/\s/.test(o.trim()) && stripHarakat(o).length <= 3);
 
   useEffect(() => {
     if (listening && tts) speak(ex.audio!, settings.ttsRate);
