@@ -123,3 +123,21 @@ test('settings change the font scale of Arabic text', async () => {
   fireEvent.input(slider, { target: { value: '1.4' } });
   await waitFor(() => expect(document.documentElement.style.getPropertyValue('--ar-scale')).toBe('1.4'));
 });
+
+test('today: the streak is a flame icon with the number', async () => {
+  wrap(<Today />);
+  const streak = await screen.findByTestId('streak');
+  expect(streak.querySelector('svg.icon')).toBeTruthy();
+  expect(streak.textContent).toBe('0');
+});
+
+test('today: the daily goal shows lessons done and a progress bar', async () => {
+  wrap(<Today />);
+  expect(await screen.findByText('уроков 0 из 1')).toBeTruthy(); // DEFAULT_SETTINGS.dailyLessons = 1
+  expect(screen.getByRole('progressbar')).toBeTruthy();
+});
+
+test('today: the continue card starts the next lesson', async () => {
+  wrap(<Today />);
+  expect(await screen.findByRole('button', { name: /Продолжить · Урок r0\.1.*Начать урок/ })).toBeTruthy();
+});

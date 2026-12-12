@@ -145,6 +145,6 @@ test('Today shows the next lesson and the due count', async () => {
   const past = new Date(2026, 0, 1);
   await putCards([gradeCard(newCard('s1.kitab', 'recog', 'course', past), 3, past)]);
   wrap(<Today />);
-  expect(await screen.findByText(/Урок r0\.1/)).toBeTruthy();
+  expect(await screen.findByRole('button', { name: /Урок r0\.1/ })).toBeTruthy();
   expect(await screen.findByText(/Повторить: 1/)).toBeTruthy();
 });

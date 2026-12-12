@@ -1,4 +1,4 @@
-import { course } from '../../content/index';
+import { course, wordsById } from '../../content/index';
 import { allCards, getDays, getLessonProgress, getSettings, getTestProgress, listMistakes } from '../../lib/repo';
 import { dueNow, reviewWords } from '../../lib/progress';
 import { isNew } from '../../lib/srs';
@@ -7,6 +7,7 @@ import { lessonsRemaining, nextLesson } from '../../lib/unlock';
 import { useApp } from '../state';
 import { go } from '../router';
 import { useAsync } from '../useAsync';
+import { ProgressBar } from '../components/ProgressBar';
 import { Icon } from '../components/Icon';
 
 async function load() {
@@ -31,49 +32,60 @@ async function load() {
 export function Today() {
   const { version } = useApp();
   const { data } = useAsync(load, [version]);
+  const goal = data ? (data.remaining > 0 ? data.dailyLessons : 0) : 0;
+  const doneLessons = data ? Math.min(data.today.lessons, data.dailyLessons) : 0;
+  const preview = data?.next ? data.next.words.slice(0, 4).map((id) => wordsById.get(id)?.ar).filter((ar): ar is string => !!ar) : [];
   return (
     <main class="screen">
-      <h1>Сегодня</h1>
+      <div class="today-head">
+        <h1>Сегодня</h1>
+        {data && <span class="chip streak" data-testid="streak"><Icon name="flame" size={20} />{data.streak}</span>}
+      </div>
       {!data ? <p class="muted">Загрузка…</p> : (
         <>
-          <div class="card row between">
-            <div>
-              <div class="stat streak"><Icon name="flame" size={26} /> {data.streak}</div>
-              <div class="muted small">дней подряд</div>
+          <p class="muted small today-sub">дней подряд</p>
+
+          <section class="card">
+            <div class="row between goal-line">
+              <span>Цель дня</span>
+              {data.today.goalMet ? <span class="badge">Цель дня выполнена</span> : <span class="muted">уроков {doneLessons} из {goal}</span>}
             </div>
-            <div style={{ textAlign: 'end' }}>
-              {data.today.goalMet ? <span class="badge">Цель дня выполнена</span> : (
-                <span class="small muted">
-                  Цель дня: уроков {Math.min(data.today.lessons, data.dailyLessons)} из {data.remaining > 0 ? data.dailyLessons : 0},
-                  {' '}повторений осталось {data.due}
-                </span>
-              )}
-            </div>
-          </div>
+            <ProgressBar value={goal > 0 ? doneLessons / goal : data.today.goalMet ? 1 : 0} />
+            <div class="muted small goal-sub">Повторений осталось: {data.due}</div>
+          </section>
 
           {data.next ? (
-            <button type="button" class="card tap" onClick={() => go(`/lesson/${data.next!.id}`)}>
-              <div class="muted small">Продолжить</div>
-              <div class="prompt" style={{ margin: '4px 0' }}>Урок {data.next.id}: {data.next.title}</div>
-              <span class="btn inline">Начать урок</span>
+            <button type="button" class="card tap hero" onClick={() => go(`/lesson/${data.next!.id}`)}>
+              <span class="eyebrow">Продолжить · Урок {data.next.id}</span>
+              <span class="hero-title">{data.next.title}</span>
+              {preview.length > 0 && (
+                <span class="mini-tiles" dir="rtl">
+                  {preview.map((ar) => <span class="mini-tile ar" lang="ar">{ar}</span>)}
+                </span>
+              )}
+              <span class="hero-btn">Начать урок <Icon name="arrow-right" size={18} /></span>
             </button>
           ) : (
             <div class="card"><p style={{ margin: 0 }}>Все уроки пройдены. Повторяйте слова и загляните в раздел «Коран».</p></div>
           )}
 
-          <button type="button" class="card tap" onClick={() => go('/review')}>
-            <div class="prompt" style={{ margin: 0 }}>{data.due > 0 ? `Повторить: ${data.due}` : 'Повторений на сегодня нет'}</div>
-            {data.newCustom > 0 && <div class="muted small">Новых карточек своих слов: {data.newCustom}</div>}
-          </button>
-
-          <button type="button" class="card tap" onClick={() => go('/path')}>
-            <div class="prompt" style={{ margin: 0 }}>Коран: суры и частые слова</div>
-            <div class="muted small">Открыто с самого начала</div>
-          </button>
+          <div class="tile-grid">
+            <button type="button" class="card tap tile-card gold" onClick={() => go('/review')}>
+              <span class="icon-tile gold"><Icon name="repeat" /></span>
+              <span class="tile-title">{data.due > 0 ? `Повторить: ${data.due}` : 'Повторений на сегодня нет'}</span>
+              {data.newCustom > 0 && <span class="muted small">Новых карточек своих слов: {data.newCustom}</span>}
+            </button>
+            <button type="button" class="card tap tile-card blue" onClick={() => go('/path')}>
+              <span class="icon-tile blue"><Icon name="books" /></span>
+              <span class="tile-title">Коран</span>
+              <span class="muted small">суры и частые слова</span>
+            </button>
+          </div>
 
           {data.hasMistakes && (
-            <button type="button" class="card tap" onClick={() => go('/mistakes')}>
-              <div class="prompt" style={{ margin: 0 }}>Работа над ошибками</div>
+            <button type="button" class="card tap row tile-card clay" onClick={() => go('/mistakes')}>
+              <span class="icon-tile clay"><Icon name="target" /></span>
+              <span class="grow tile-title">Работа над ошибками</span>
             </button>
           )}
         </>

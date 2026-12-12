@@ -220,3 +220,25 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius); background
 .chip.ok { color: var(--ok); border-color: var(--ok-soft); background: var(--ok-soft); }
 .more-item { display: flex; font-weight: 800; font-size: 1.05rem; }
 .timer { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Today */
+.today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.today-head h1 { margin-bottom: 0; }
+.today-head .streak { font-size: 1.1rem; padding: 6px 14px; border-color: var(--clay-line); box-shadow: 0 4px 0 var(--clay-line); }
+.today-sub { margin: 4px 0 18px; font-weight: 700; }
+.goal-line { font-weight: 800; margin-bottom: 10px; }
+.goal-sub { margin-top: 8px; font-weight: 700; }
+.hero { background: var(--primary); color: var(--primary-ink); border: 0; border-radius: 26px; box-shadow: 0 7px 0 var(--primary-dark); padding: 20px; margin-bottom: 22px; }
+.hero > span { display: block; }
+.hero-title { font-size: 1.45rem; font-weight: 900; line-height: 1.2; margin-top: 6px; }
+.hero .mini-tiles { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.mini-tile { min-width: 52px; height: 52px; padding: 0 8px; display: grid; place-items: center; background: var(--card); color: var(--primary); border-radius: 14px; box-shadow: 0 4px 0 var(--primary-dark); font-size: calc(1.4rem * var(--ar-scale, 1)); line-height: 1; }
+.hero .hero-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 12px 20px; border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 900; box-shadow: 0 4px 0 var(--primary-dark); }
+.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tile-card > span { display: block; }
+.tile-card .icon-tile { display: grid; margin-bottom: 10px; }
+.tile-card.row .icon-tile { margin-bottom: 0; }
+.tile-title { font-weight: 900; font-size: 1.1rem; line-height: 1.25; }
+.tile-card.gold { border-color: var(--gold-line); box-shadow: 0 5px 0 var(--gold-line); }
+.tile-card.blue { border-color: var(--blue-line); box-shadow: 0 5px 0 var(--blue-line); }
+.tile-card.clay { border-color: var(--clay-line); box-shadow: 0 5px 0 var(--clay-line); }
