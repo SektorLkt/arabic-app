@@ -68,6 +68,10 @@ p { line-height: 1.5; }
 .btn.inline { display: inline-block; width: auto; padding: 10px 14px; font-size: 0.95rem; }
 .icon-btn { border: 1px solid var(--line); background: var(--card); border-radius: 50%; width: 44px; height: 44px; font-size: 1.2rem; cursor: pointer; flex: none; }
 .link-btn { border: 0; background: none; color: var(--primary); padding: 6px 0; cursor: pointer; font-weight: 600; }
+.actions-col { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.grades { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.grades .btn { padding: 12px 4px; font-size: 0.95rem; }
+@media (max-width: 380px) { .grades { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); display: flex; background: var(--card); border-top: 1px solid var(--line); z-index: 10; }
 .tab { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--muted); cursor: pointer; }

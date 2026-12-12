@@ -25,9 +25,9 @@ export function Flashcard({ word, onGrade, reverse = false }: { word: CustomWord
           {word.note && <p class="small">{word.note}</p>}
           {word.example && <ArabicText text={word.example} size={1.3} block />}
           {word.source && <p class="small muted">{word.source}</p>}
-          <div class="row">
+          <div class="grades">
             {GRADES.map(([r, label]) => (
-              <button type="button" class={`btn ${r === 1 ? 'danger' : r === 3 ? '' : 'secondary'} inline grow`} onClick={() => onGrade(r)}>
+              <button type="button" class={`btn ${r === 1 ? 'danger' : r === 3 ? '' : 'secondary'}`} onClick={() => onGrade(r)}>
                 {label}
               </button>
             ))}

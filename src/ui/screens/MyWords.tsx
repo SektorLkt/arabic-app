@@ -138,7 +138,7 @@ export function MyWords() {
             <div>{w.ru}</div>
             {w.source && <div class="small muted">{w.source}</div>}
           </div>
-          <div class="stack" style={{ textAlign: 'end' }}>
+          <div class="actions-col">
             <button type="button" class="link-btn small" onClick={() => setEditing(w)}>Изменить</button>
             <button type="button" class="link-btn small" style={{ color: 'var(--bad)' }} onClick={async () => {
               if (confirm('Удалить слово?')) { await deleteCustomWord(w.id); reload(); }

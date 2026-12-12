@@ -57,7 +57,7 @@ export function Settings() {
       <h2>Занятия</h2>
       <div class="card">
         <NumberField label="Уроков в день (цель)" value={settings.dailyLessons} min={0} max={10} onChange={(v) => update({ dailyLessons: v })} />
-        <NumberField label="Новых своих слов в день" value={settings.newPerDay} min={0} max={100} onChange={(v) => update({ newPerDay: v })} />
+        <NumberField label="Новых карточек своих слов в день (по 2 на слово)" value={settings.newPerDay} min={0} max={100} onChange={(v) => update({ newPerDay: v })} />
         <NumberField label="Максимум повторений в день" value={settings.maxReviews} min={10} max={1000} onChange={(v) => update({ maxReviews: v })} />
       </div>
 

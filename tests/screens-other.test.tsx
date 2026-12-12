@@ -75,6 +75,13 @@ test('disabled list is excluded from the due count', async () => {
   expect(await screen.findByText('Повторить: 1')).toBeTruthy();
 });
 
+test('today counts new own-word cards and calls them cards (one word makes two)', async () => {
+  await saveCustomWord({ id: 'c1', ar: 'نُورٌ', ru: 'свет', listId: 'default', createdAt: past.toISOString() });
+  await putCards([newCard('c1', 'recog', 'custom', past), newCard('c1', 'recall', 'custom', past)]);
+  wrap(<Today />);
+  expect(await screen.findByText('Новых карточек своих слов: 2')).toBeTruthy();
+});
+
 test('mistake disappears after a correct answer', async () => {
   const item: QueueItem = { key: 's1.1#0', source: 'authored', ex: { kind: 'speak', ar: 'مَرْحَبًا', ru: 'привет' } };
   await addMistake(item, past);

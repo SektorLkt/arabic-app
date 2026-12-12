@@ -62,7 +62,7 @@ export function Today() {
 
           <button type="button" class="card tap" onClick={() => go('/review')}>
             <div class="prompt" style={{ margin: 0 }}>{data.due > 0 ? `Повторить: ${data.due}` : 'Повторений на сегодня нет'}</div>
-            {data.newCustom > 0 && <div class="muted small">Новых своих слов: {data.newCustom}</div>}
+            {data.newCustom > 0 && <div class="muted small">Новых карточек своих слов: {data.newCustom}</div>}
           </button>
 
           <button type="button" class="card tap" onClick={() => go('/path')}>
