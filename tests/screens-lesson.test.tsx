@@ -6,7 +6,7 @@ import { SectionTest } from '../src/ui/screens/SectionTest';
 import { Path } from '../src/ui/screens/Path';
 import { Today } from '../src/ui/screens/Today';
 import { AppContext, type AppState } from '../src/ui/state';
-import { DEFAULT_SETTINGS, getLessonProgress, allCards, getTestProgress, putCards, listMistakes, getDays } from '../src/lib/repo';
+import { DEFAULT_SETTINGS, getLessonProgress, allCards, getTestProgress, putCards, listMistakes, getDays, saveLessonResult } from '../src/lib/repo';
 import { isLessonUnlocked } from '../src/lib/unlock';
 import { gradeCard, newCard } from '../src/lib/srs';
 import { localDay } from '../src/lib/dates';
@@ -147,4 +147,13 @@ test('Today shows the next lesson and the due count', async () => {
   wrap(<Today />);
   expect(await screen.findByRole('button', { name: /Урок r0\.1/ })).toBeTruthy();
   expect(await screen.findByText(/Повторить: 1/)).toBeTruthy();
+});
+
+test('Path: lesson names tell done and locked apart', async () => {
+  await saveLessonResult('s1.1', 1, new Date(2026, 0, 1));
+  wrap(<Path />);
+  fireEvent.click(await screen.findByRole('tab', { name: 'Основной' }));
+  expect(await screen.findByRole('button', { name: /^Урок s1\.1: .* — пройден$/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Урок s1\.2: Урок s1\.2$/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Урок s1\.3: .* — закрыт$/ })).toBeTruthy();
 });

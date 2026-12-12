@@ -56,6 +56,6 @@ test('a learner completes the real lesson r0.1 and the next lesson opens', async
   await expect(page.getByText('100%')).toBeVisible();
 
   await btn(page, 'К пути').click();
-  await expect(page.getByRole('button', { name: /^Урок r0\.1:/ }).locator('.dot.done svg.icon')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /^Урок r0\.1:/ })).toHaveAccessibleName(/ — пройден$/);
   await expect(page.getByRole('button', { name: /^Урок r0\.2:/ })).toBeEnabled();
 });

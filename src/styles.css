@@ -188,14 +188,6 @@ label.field > span { display: block; font-size: 0.9rem; color: var(--muted); mar
 .badge { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 0.8rem; background: var(--primary-soft); color: var(--primary); font-weight: 600; }
 .stat { font-size: 1.8rem; font-weight: 700; }
 
-.path-tabs { display: flex; gap: 6px; background: var(--line); padding: 4px; border-radius: 12px; margin-bottom: 16px; }
-.path-tabs button { flex: 1; border: 0; padding: 8px; border-radius: 9px; background: none; cursor: pointer; font-weight: 600; color: var(--muted); }
-.path-tabs button.active { background: var(--card); color: var(--ink); }
-.lesson-dot { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; background: none; padding: 8px 0; text-align: start; cursor: pointer; }
-.lesson-dot:disabled { cursor: default; opacity: 0.5; }
-.dot { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; flex: none; background: var(--line); color: var(--muted); }
-.dot.open { background: var(--primary); color: var(--primary-ink); }
-.dot.done { background: var(--accent); color: #fff; }
 
 .word-card { text-align: center; }
 .quran-ayah { border-bottom: 1px solid var(--line); padding: 12px 0; }
@@ -242,3 +234,24 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius); background
 .tile-card.gold { border-color: var(--gold-line); box-shadow: 0 5px 0 var(--gold-line); }
 .tile-card.blue { border-color: var(--blue-line); box-shadow: 0 5px 0 var(--blue-line); }
 .tile-card.clay { border-color: var(--clay-line); box-shadow: 0 5px 0 var(--clay-line); }
+
+/* Path */
+.path-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; margin-bottom: 18px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; }
+.path-tabs button { border: 0; border-radius: 999px; padding: 10px 4px; background: none; color: var(--muted); font-weight: 800; font-size: 0.95rem; cursor: pointer; }
+.path-tabs button.active { background: var(--btn); color: var(--btn-ink); font-weight: 900; }
+.path-section { margin-bottom: 26px; }
+.section-head { border-radius: 24px; padding: 16px 18px; margin-bottom: 18px; background: var(--blue); color: var(--on-color); box-shadow: 0 6px 0 var(--blue-dark); }
+.section-head.main { background: var(--primary); color: var(--primary-ink); box-shadow: 0 6px 0 var(--primary-dark); }
+.section-head.quran { background: var(--gold-fill); color: #2B2320; box-shadow: 0 6px 0 var(--gold-dark); }
+.section-head h2 { margin: 4px 0 0; font-size: 1.5rem; }
+.section-head p { margin: 4px 0 0; font-size: 0.9rem; font-weight: 700; line-height: 1.35; }
+.section-head .chip { background: rgba(0, 0, 0, 0.18); border: 0; color: inherit; padding: 3px 10px; font-size: 0.82rem; }
+.lesson-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.lesson-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 12px 8px 8px; text-align: start; background: var(--card); border: 2px solid var(--line); border-radius: 20px; box-shadow: 0 4px 0 var(--line); color: var(--ink); font-weight: 800; font-size: 0.95rem; line-height: 1.25; cursor: pointer; }
+.lesson-row:disabled { cursor: default; box-shadow: none; color: var(--muted); }
+.lesson-tile { width: 42px; height: 42px; flex: none; display: grid; place-items: center; border-radius: 14px; background: var(--card); border: 2px solid var(--line-strong); font-weight: 900; font-size: 1.1rem; }
+.lesson-row.done .lesson-tile { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); box-shadow: 0 4px 0 var(--primary-dark); }
+.lesson-row.current { background: var(--gold-soft); border-color: var(--gold-line); box-shadow: 0 5px 0 var(--gold-line); }
+.lesson-row.current .lesson-tile { background: var(--gold-fill); border-color: var(--gold-fill); color: #2B2320; box-shadow: 0 4px 0 var(--gold-dark); }
+.lesson-row.locked .lesson-tile { background: var(--line); border-color: var(--line); color: var(--muted); }
+.start-pill { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--btn); color: var(--btn-ink); font-weight: 900; font-size: 0.9rem; box-shadow: 0 3px 0 var(--btn-dark); }

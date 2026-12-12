@@ -35,25 +35,39 @@ export function Path() {
         const open = isSectionUnlocked(course, s.id, lessons, tests);
         const complete = isSectionComplete(s, lessons, tests);
         const testable = canTakeTest(course, s.id, lessons, tests);
+        const doneCount = s.lessons.filter((l) => !!lessons[l.id]).length;
+        const firstOpen = s.lessons.find((l) => !lessons[l.id] && isLessonUnlocked(course, l.id, lessons, tests))?.id;
         return (
-          <section class="card">
-            <div class="row between">
-              <h2 style={{ margin: 0 }}>{s.title}</h2>
-              {complete ? <span class="badge">Пройден</span> : !open ? <span class="muted"><Icon name="lock" size={20} label="Раздел закрыт" /></span> : null}
+          <section class="path-section">
+            <div class={`section-head ${s.track}`}>
+              <div class="row between">
+                <span class="eyebrow">{TRACKS.find(([t]) => t === s.track)?.[1]}</span>
+                {!open ? <span class="chip"><Icon name="lock" size={16} label="Раздел закрыт" /></span>
+                  : <span class="chip">{complete ? 'Пройден' : `${doneCount} из ${s.lessons.length}`}</span>}
+              </div>
+              <h2>{s.title}</h2>
+              <p>{s.description}</p>
             </div>
-            <p class="muted small">{s.description}</p>
-            {s.lessons.map((l, i) => {
-              const done = !!lessons[l.id];
-              const unlocked = isLessonUnlocked(course, l.id, lessons, tests);
-              return (
-                <button type="button" class="lesson-dot" disabled={!unlocked} aria-label={`Урок ${l.id}: ${l.title}`} onClick={() => go(`/lesson/${l.id}`)}>
-                  <span class={`dot ${done ? 'done' : unlocked ? 'open' : ''}`}>{done ? <Icon name="check" size={20} /> : i + 1}</span>
-                  <span>{l.title}</span>
-                </button>
-              );
-            })}
+            <div class="lesson-list">
+              {s.lessons.map((l, i) => {
+                const done = !!lessons[l.id];
+                const unlocked = isLessonUnlocked(course, l.id, lessons, tests);
+                const isCurrent = l.id === firstOpen;
+                const state = done ? 'done' : !unlocked ? 'locked' : isCurrent ? 'current' : 'open';
+                const suffix = done ? ' — пройден' : !unlocked ? ' — закрыт' : '';
+                return (
+                  <button type="button" class={`lesson-row ${state}`} disabled={!unlocked} aria-label={`Урок ${l.id}: ${l.title}${suffix}`} onClick={() => go(`/lesson/${l.id}`)}>
+                    <span class="lesson-tile">
+                      {done ? <Icon name="check" size={22} /> : !unlocked ? <Icon name="lock" size={20} /> : i + 1}
+                    </span>
+                    <span class="grow">{l.title}</span>
+                    {isCurrent && <span class="start-pill">Начать</span>}
+                  </button>
+                );
+              })}
+            </div>
             {testable && s.lessons.length > 0 && (
-              <button type="button" class={`btn ${open ? 'secondary' : 'ghost'}`} style={{ marginTop: 8 }} onClick={() => go(`/test/${s.id}`)}>
+              <button type="button" class={`btn ${open ? 'secondary' : 'ghost'}`} onClick={() => go(`/test/${s.id}`)}>
                 {open ? (tests[s.id]?.passed ? 'Пересдать тест раздела' : 'Тест раздела') : 'Перепрыгнуть: сдать тест'}
               </button>
             )}
