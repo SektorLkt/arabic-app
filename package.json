@@ -13,6 +13,7 @@
     "quran:verify": "node scripts/verify-quran.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
     "@fontsource/amiri": "^5.3.1",
     "@fontsource/noto-naskh-arabic": "^5.3.1",
     "idb": "^8.0.4",
