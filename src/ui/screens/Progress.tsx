@@ -8,6 +8,7 @@ import { isSectionComplete } from '../../lib/unlock';
 import type { DayLog } from '../../lib/types';
 import { useApp } from '../state';
 import { useAsync } from '../useAsync';
+import { Icon } from '../components/Icon';
 
 function bestStreak(days: DayLog): number {
   const met = Object.keys(days).filter((d) => days[d].goalMet).sort();
@@ -60,7 +61,7 @@ export function Progress() {
       {!data ? <p class="muted">Загрузка…</p> : (
         <>
           <div class="card row between">
-            <div><div class="stat">🔥 {data.streak}</div><div class="small muted">дней подряд</div></div>
+            <div><div class="stat streak"><Icon name="flame" size={26} /> {data.streak}</div><div class="small muted">дней подряд</div></div>
             <div style={{ textAlign: 'end' }}><div class="stat">{data.best}</div><div class="small muted">лучшая серия</div></div>
           </div>
           <div class="card row between">

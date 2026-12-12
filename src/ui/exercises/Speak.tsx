@@ -4,6 +4,7 @@ import { SpeakButton } from '../components/SpeakButton';
 import { useApp } from '../state';
 import { pronunciationScore, PRONUNCIATION_PASS, recognizeOnce, type RecognitionError } from '../../lib/speech';
 import type { ExProps } from './types';
+import { Icon } from '../components/Icon';
 
 const ERR: Record<RecognitionError['code'], string> = {
   denied: 'Нет доступа к микрофону.',
@@ -41,7 +42,7 @@ export function Speak({ ex, done, onResult }: ExProps<'speak'>) {
       <p class="muted" style={{ textAlign: 'center' }}>{ex.ru}</p>
       {!done && mode !== 'self' && (
         <button type="button" class="btn" disabled={mode === 'listening'} onClick={listen}>
-          {mode === 'listening' ? 'Слушаю…' : '🎤 Сказать'}
+          {mode === 'listening' ? 'Слушаю…' : <><Icon name="mic" /> Сказать</>}
         </button>
       )}
       {!done && mode === 'self' && (

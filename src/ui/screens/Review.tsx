@@ -12,6 +12,7 @@ import { go } from '../router';
 import { ExerciseView } from '../exercises/ExerciseView';
 import { Flashcard } from '../exercises/Flashcard';
 import { ProgressBar } from '../components/ProgressBar';
+import { Icon } from '../components/Icon';
 
 const ROUND = 20;
 
@@ -77,7 +78,7 @@ export function Review() {
       <main class="screen">
         <h1>Повторение</h1>
         <div class="card stack" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '2.5rem' }}>✅</div>
+          <div class="celebrate"><Icon name="check" size={44} /></div>
           <p class="prompt">{finishedRound ? `Повторено: ${round.items.length}` : 'На сегодня всё повторено'}</p>
           {round.more ? (
             <button type="button" class="btn" onClick={start}>Ещё 20</button>
@@ -96,7 +97,7 @@ export function Review() {
   return (
     <main class="screen">
       <div class="topbar">
-        <button type="button" class="close-btn" aria-label="Выйти" onClick={() => go('/')}>×</button>
+        <button type="button" class="close-btn" aria-label="Выйти" onClick={() => go('/')}><Icon name="close" size={20} /></button>
         <div class="grow"><ProgressBar value={doneCount / round.items.length} /></div>
       </div>
       {it.mode === 'exercise' ? (

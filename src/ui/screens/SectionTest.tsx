@@ -10,6 +10,7 @@ import { useApp } from '../state';
 import { go } from '../router';
 import { ExerciseView } from '../exercises/ExerciseView';
 import { ProgressBar } from '../components/ProgressBar';
+import { Icon } from '../components/Icon';
 
 export function SectionTest({ sectionId }: { sectionId: string }) {
   const section = course.sections.find((s) => s.id === sectionId);
@@ -57,7 +58,7 @@ export function SectionTest({ sectionId }: { sectionId: string }) {
     const passed = result >= TEST_PASS;
     body = (
       <div class="stack" style={{ textAlign: 'center' }}>
-        <div style={{ fontSize: '3rem' }}>{passed ? '🏆' : '📚'}</div>
+        <div class="celebrate"><Icon name={passed ? 'trophy' : 'books'} size={44} /></div>
         <h1>{passed ? 'Раздел засчитан' : 'Пока не засчитано'}</h1>
         <p>Результат: <b>{Math.round(result * 100)}%</b> (нужно {Math.round(TEST_PASS * 100)}%)</p>
         {!passed && <button type="button" class="btn" onClick={() => setRound((r) => r + 1)}>Пройти тест ещё раз</button>}
@@ -73,7 +74,7 @@ export function SectionTest({ sectionId }: { sectionId: string }) {
   return (
     <main class="screen">
       <div class="topbar">
-        <button type="button" class="close-btn" aria-label="Выйти" onClick={() => go('/path')}>×</button>
+        <button type="button" class="close-btn" aria-label="Выйти" onClick={() => go('/path')}><Icon name="close" size={20} /></button>
         <div class="grow">
           {p && result === null && allowed ? <ProgressBar value={p.done / Math.max(1, p.total)} /> : <b>Тест: {section.title}</b>}
         </div>

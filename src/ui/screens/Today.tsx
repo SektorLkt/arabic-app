@@ -7,6 +7,7 @@ import { lessonsRemaining, nextLesson } from '../../lib/unlock';
 import { useApp } from '../state';
 import { go } from '../router';
 import { useAsync } from '../useAsync';
+import { Icon } from '../components/Icon';
 
 async function load() {
   const now = new Date();
@@ -37,7 +38,7 @@ export function Today() {
         <>
           <div class="card row between">
             <div>
-              <div class="stat">🔥 {data.streak}</div>
+              <div class="stat streak"><Icon name="flame" size={26} /> {data.streak}</div>
               <div class="muted small">дней подряд</div>
             </div>
             <div style={{ textAlign: 'end' }}>

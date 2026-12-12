@@ -15,6 +15,7 @@ import { WordCard } from '../components/WordCard';
 import { ArabicText } from '../components/ArabicText';
 import { SpeakButton } from '../components/SpeakButton';
 import { SurahStep } from './SurahStep';
+import { Icon } from '../components/Icon';
 
 type Step = { kind: 'card'; i: number } | { kind: 'word'; i: number } | { kind: 'surah' } | { kind: 'exercises' } | { kind: 'summary' };
 
@@ -147,7 +148,7 @@ export function LessonPlayer({ id }: { id: string }) {
     case 'summary':
       body = (
         <div class="stack" style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '3rem' }}>🎉</div>
+          <div class="celebrate"><Icon name="party" size={44} /></div>
           <h1>Урок пройден</h1>
           <p>Верно с первой попытки: <b>{Math.round(score * 100)}%</b></p>
           {words.length > 0 && (
@@ -168,7 +169,7 @@ export function LessonPlayer({ id }: { id: string }) {
   return (
     <main class="screen">
       <div class="topbar">
-        <button type="button" class="close-btn" aria-label="Выйти" onClick={exit}>×</button>
+        <button type="button" class="close-btn" aria-label="Выйти" onClick={exit}><Icon name="close" size={20} /></button>
         <div class="grow">
           {effective.kind === 'exercises' && progress ? <ProgressBar value={progress.done / Math.max(1, progress.total)} /> : <b>{lesson.title}</b>}
         </div>

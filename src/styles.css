@@ -214,3 +214,9 @@ label.field > span { display: block; font-size: 0.9rem; color: var(--muted); mar
 .calendar span.met { background: var(--primary); }
 .timer { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); }
 dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); max-width: 480px; width: calc(100% - 32px); }
+
+.celebrate { display: grid; place-items: center; width: 88px; height: 88px; margin: 8px auto; border-radius: 50%; background: var(--gold-soft); color: var(--gold); box-shadow: 0 5px 0 var(--gold-line); }
+.streak { display: inline-flex; align-items: center; gap: 6px; color: var(--clay); }
+.chip.ok { color: var(--ok); border-color: var(--ok-soft); background: var(--ok-soft); }
+.more-item { display: flex; font-weight: 800; font-size: 1.05rem; }
+.timer { display: inline-flex; align-items: center; gap: 6px; }

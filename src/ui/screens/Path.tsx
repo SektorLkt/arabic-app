@@ -6,6 +6,7 @@ import { canTakeTest, isLessonUnlocked, isSectionComplete, isSectionUnlocked, ne
 import { useApp } from '../state';
 import { go } from '../router';
 import { useAsync } from '../useAsync';
+import { Icon } from '../components/Icon';
 
 const TRACKS: [Track, string][] = [['reading', 'Чтение'], ['main', 'Основной'], ['quran', 'Коран']];
 
@@ -38,7 +39,7 @@ export function Path() {
           <section class="card">
             <div class="row between">
               <h2 style={{ margin: 0 }}>{s.title}</h2>
-              {complete ? <span class="badge">Пройден</span> : !open ? <span class="muted">🔒</span> : null}
+              {complete ? <span class="badge">Пройден</span> : !open ? <span class="muted"><Icon name="lock" size={20} label="Раздел закрыт" /></span> : null}
             </div>
             <p class="muted small">{s.description}</p>
             {s.lessons.map((l, i) => {
@@ -46,7 +47,7 @@ export function Path() {
               const unlocked = isLessonUnlocked(course, l.id, lessons, tests);
               return (
                 <button type="button" class="lesson-dot" disabled={!unlocked} aria-label={`Урок ${l.id}: ${l.title}`} onClick={() => go(`/lesson/${l.id}`)}>
-                  <span class={`dot ${done ? 'done' : unlocked ? 'open' : ''}`}>{done ? '✓' : i + 1}</span>
+                  <span class={`dot ${done ? 'done' : unlocked ? 'open' : ''}`}>{done ? <Icon name="check" size={20} /> : i + 1}</span>
                   <span>{l.title}</span>
                 </button>
               );

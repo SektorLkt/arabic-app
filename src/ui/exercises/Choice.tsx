@@ -5,6 +5,7 @@ import { Text } from '../components/Text';
 import { useApp } from '../state';
 import { speak } from '../../lib/tts';
 import type { ExProps } from './types';
+import { Icon } from '../components/Icon';
 
 export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { showHints: boolean }) {
   const { tts, settings } = useApp();
@@ -40,7 +41,7 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
   return (
     <div>
       <p class="prompt">{ex.prompt}</p>
-      {ex.timeLimit && !done && <p class="timer" aria-live="polite">⏱ {left} с</p>}
+      {ex.timeLimit && !done && <p class="timer" aria-live="polite"><Icon name="clock" size={18} /> {left} с</p>}
       {ex.ar && (
         <div class="row ar-big" style={{ justifyContent: 'center' }}>
           <ArabicText text={ex.ar} size={2.2} />

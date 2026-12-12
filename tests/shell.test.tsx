@@ -30,3 +30,15 @@ test('router renders screens by hash and shows the tab bar', async () => {
   location.hash = '#/words';
   await waitFor(() => expect(screen.getByRole('heading', { name: 'Мои слова' })).toBeTruthy());
 });
+
+test('tab bar shows a drawn icon for each of the five tabs', async () => {
+  location.hash = '#/';
+  render(<App />);
+  const nav = await screen.findByRole('navigation');
+  expect(nav.querySelectorAll('button svg.icon')).toHaveLength(5);
+});
+
+test('speak button shows a drawn speaker', () => {
+  render(<AppContext.Provider value={state()}><SpeakButton text="مَرْحَبًا" /></AppContext.Provider>);
+  expect(screen.getByTestId('speak').querySelector('svg.icon')).toBeTruthy();
+});

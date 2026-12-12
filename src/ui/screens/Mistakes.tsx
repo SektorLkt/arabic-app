@@ -6,6 +6,7 @@ import { useApp } from '../state';
 import { go } from '../router';
 import { ExerciseView } from '../exercises/ExerciseView';
 import { ProgressBar } from '../components/ProgressBar';
+import { Icon } from '../components/Icon';
 
 export function Mistakes() {
   const { refresh, tts } = useApp();
@@ -41,7 +42,12 @@ export function Mistakes() {
   let body;
   if (total === null) body = <p class="muted">Загрузка…</p>;
   else if (total === 0 && skipped > 0) body = <div class="card"><p style={{ margin: 0 }}>Остались только задания на слух. Они появятся здесь, когда на телефоне будет арабский голос (см. Настройки).</p></div>;
-  else if (total === 0) body = <div class="card"><p style={{ margin: 0 }}>Ошибок нет 🎉 Сюда попадают задания, на которые вы ответили неверно.</p></div>;
+  else if (total === 0) body = (
+    <div class="card stack" style={{ textAlign: 'center' }}>
+      <div class="celebrate"><Icon name="check" size={44} /></div>
+      <p style={{ margin: 0 }}>Ошибок нет. Сюда попадают задания, на которые вы ответили неверно.</p>
+    </div>
+  );
   else if (s && !s.finished()) {
     const item = s.current()!;
     body = <ExerciseView key={`${item.key}/${n}`} item={item} showHints={false} onAnswer={answer} />;
@@ -57,7 +63,7 @@ export function Mistakes() {
   return (
     <main class="screen">
       <div class="topbar">
-        <button type="button" class="close-btn" aria-label="Выйти" onClick={() => go('/more')}>×</button>
+        <button type="button" class="close-btn" aria-label="Выйти" onClick={() => go('/more')}><Icon name="close" size={20} /></button>
         <div class="grow">
           {s && total && !s.finished() ? <ProgressBar value={s.progress().done / total} /> : <b>Работа над ошибками</b>}
         </div>

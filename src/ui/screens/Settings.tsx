@@ -9,6 +9,7 @@ import { useApp } from '../state';
 import { useAsync } from '../useAsync';
 import { ArabicText } from '../components/ArabicText';
 import { downloadText } from '../download';
+import { Icon } from '../components/Icon';
 
 function NumberField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange(v: number): void }) {
   return (
@@ -79,7 +80,7 @@ export function Settings() {
           Встроенная арабская клавиатура в упражнениях
         </label>
         <p class="small">
-          {tts ? '✅ Арабский голос найден.' : (
+          {tts ? <span class="chip ok"><Icon name="check" size={16} /> Арабский голос найден</span> : (
             <>Арабский голос не найден, поэтому кнопки озвучки скрыты. На Android: Настройки → Система → Язык и ввод →
               Синтез речи → Google → Установить голосовые данные → Арабский. Потом перезапустите приложение.</>
           )}
@@ -101,7 +102,7 @@ export function Settings() {
         </label>
         {message && <p class="small" role="alert" style={{ color: message.ok ? 'var(--ok)' : 'var(--bad)' }}>{message.text}</p>}
         <p class="small">
-          {persisted ? '✅ Браузер обещал не удалять данные приложения.' : (
+          {persisted ? <span class="chip ok"><Icon name="check" size={16} /> Браузер обещал не удалять данные приложения</span> : (
             <>Браузер может удалить данные, если места мало.{' '}
               <button type="button" class="link-btn small" onClick={async () => { await requestPersist(); setTick((t) => t + 1); }}>Попросить сохранять</button>
             </>
