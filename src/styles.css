@@ -221,7 +221,7 @@ label.field > span { display: block; font-size: 0.9rem; font-weight: 800; color:
 .calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .calendar span { aspect-ratio: 1; border-radius: 4px; background: var(--line); }
 .calendar span.met { background: var(--primary); }
-.timer { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--accent); }
+.timer { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--ink); background: var(--gold-soft); border-radius: 999px; padding: 4px 12px; width: fit-content; }
 dialog { border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); color: var(--ink); max-width: 480px; width: calc(100% - 32px); }
 
 .celebrate { display: grid; place-items: center; width: 88px; height: 88px; margin: 8px auto; border-radius: 50%; background: var(--gold-soft); color: var(--gold); box-shadow: 0 5px 0 var(--gold-line); }
@@ -229,6 +229,7 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius); background
 .chip.ok { color: var(--ok); border-color: var(--ok-soft); background: var(--ok-soft); }
 .more-item { display: flex; font-weight: 800; font-size: 1.05rem; }
 .timer { display: inline-flex; align-items: center; gap: 6px; }
+.timer .icon { color: var(--gold); }
 
 /* Today */
 .today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -237,7 +238,7 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius); background
 .today-sub { margin: 4px 0 18px; font-weight: 700; }
 .goal-line { font-weight: 800; margin-bottom: 10px; }
 .goal-sub { margin-top: 8px; font-weight: 700; }
-.hero { background: var(--primary); color: var(--primary-ink); border: 0; border-radius: 26px; box-shadow: 0 7px 0 var(--primary-dark); padding: 20px; margin-bottom: 22px; }
+.card.hero { background: var(--primary); color: var(--primary-ink); border: 0; border-radius: 26px; box-shadow: 0 7px 0 var(--primary-dark); padding: 20px; margin-bottom: 22px; }
 .hero > span { display: block; }
 .hero-title { font-size: 1.45rem; font-weight: 900; line-height: 1.2; margin-top: 6px; }
 .hero .mini-tiles { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
