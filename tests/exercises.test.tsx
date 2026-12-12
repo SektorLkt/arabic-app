@@ -172,3 +172,16 @@ test('flashcard grades', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Трудно' }));
   expect(onGrade).toHaveBeenCalledWith(2);
 });
+
+test('choice: Arabic options are colored tiles in two columns', () => {
+  const ex: Exercise = { kind: 'choice', prompt: 'Где буква з̱?', options: ['د', 'ذ', 'ر', 'ز'], answer: 1, explain: 'ذ' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />);
+  const opts = screen.getAllByRole('button', { name: /^[دذرز]$/ });
+  expect(opts.map((b) => b.className)).toEqual(['option ar-tile c0', 'option ar-tile c1', 'option ar-tile c2', 'option ar-tile c3']);
+  expect(opts[0].parentElement!.className).toBe('options grid2');
+});
+
+test('choice: Russian options stay a single column', () => {
+  wrap(<ExerciseView item={item(choice)} onAnswer={() => {}} showHints={false} />);
+  expect(screen.getByRole('button', { name: 'дом' }).parentElement!.className).toBe('options');
+});

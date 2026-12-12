@@ -4,6 +4,7 @@ import { SpeakButton } from '../components/SpeakButton';
 import { Text } from '../components/Text';
 import { useApp } from '../state';
 import { speak } from '../../lib/tts';
+import { hasArabic } from '../../lib/arabic';
 import type { ExProps } from './types';
 import { Icon } from '../components/Icon';
 
@@ -13,6 +14,8 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
   const [hint, setHint] = useState(false);
   const [left, setLeft] = useState(ex.timeLimit ?? 0);
   const listening = !!ex.audio && !ex.ar;
+  // Options that are all Arabic (letters, words) become big colored tiles.
+  const tiles = ex.options.every(hasArabic);
 
   useEffect(() => {
     if (listening && tts) speak(ex.audio!, settings.ttsRate);
@@ -60,12 +63,13 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
           )}
         </p>
       )}
-      <div class="options">
+      <div class={tiles ? 'options grid2' : 'options'} dir={tiles ? 'rtl' : undefined}>
         {ex.options.map((o, i) => {
-          const cls = !done ? '' : i === ex.answer ? 'right' : i === picked ? 'wrong' : '';
+          const state = !done ? '' : i === ex.answer ? 'right' : i === picked ? 'wrong' : '';
+          const cls = ['option', tiles && `ar-tile c${i % 4}`, state].filter(Boolean).join(' ');
           return (
-            <button type="button" class={`option ${cls}`} disabled={done} aria-label={o} onClick={() => pick(i)}>
-              <Text value={o} />
+            <button type="button" class={cls} disabled={done} aria-label={o} onClick={() => pick(i)}>
+              <Text value={o} size={tiles ? 2.4 : 1.5} />
             </button>
           );
         })}
