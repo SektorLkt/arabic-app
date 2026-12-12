@@ -51,3 +51,24 @@ test('main lessons: at least 4 authored exercises of at least 3 kinds', () => {
       expect(new Set(l.exercises.map((e) => e.kind)).size, l.id).toBeGreaterThanOrEqual(3);
     }
 });
+
+const introduced = (id: string) => new Set(section(id)?.lessons.flatMap((l) => l.introduces) ?? []);
+
+test.each([
+  ['s3', ['definite', 'adjective', 'agreement-gender', 'agreement-definite']],
+  ['s4', ['prepositions', 'genitive']],
+  ['s5', ['idafa', 'suffix-1-2', 'suffix-3', 'indi']],
+])('main %s: 5 lessons of 5–8 words that explain its rules', (id, rules) => {
+  const s = section(id as string);
+  expect(s?.track).toBe('main');
+  expect(s!.lessons).toHaveLength(5);
+  for (const l of s!.lessons) {
+    expect(l.words.length, l.id).toBeGreaterThanOrEqual(5);
+    expect(l.words.length, l.id).toBeLessThanOrEqual(8);
+  }
+  for (const r of rules as string[]) expect(introduced(id as string), r).toContain(r);
+});
+
+test('main track: at least 120 words', () => {
+  expect(track('main').flatMap((s) => s.vocab).length).toBeGreaterThanOrEqual(120);
+});
