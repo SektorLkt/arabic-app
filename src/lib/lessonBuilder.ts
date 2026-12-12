@@ -91,7 +91,7 @@ function interleave<T>(main: T[], extra: T[]): T[] {
 }
 
 /** A choice that is only heard (audio, no written word) cannot be done without an Arabic voice. */
-function needsVoice(ex: Exercise): boolean {
+export function needsVoice(ex: Exercise): boolean {
   return ex.kind === 'choice' && !!ex.audio && !ex.ar;
 }
 

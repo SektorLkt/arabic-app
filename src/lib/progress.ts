@@ -8,7 +8,7 @@ import { countDue } from './reviewBuilder';
 import { cardId, gradeCard, newCard } from './srs';
 import { recordLesson, recordReviews, updateGoal } from './streak';
 import { lessonsRemaining } from './unlock';
-import type { CardRecord, QueueItem } from './types';
+import { TEST_PASS, type CardRecord, type QueueItem } from './types';
 
 export async function reviewWords() {
   const [custom, lists] = await Promise.all([listCustomWords(), listLists()]);
@@ -32,14 +32,19 @@ export async function refreshGoal(now: Date): Promise<void> {
   }));
 }
 
-export async function finishLesson(lessonId: string, wordIds: string[], score: number, wrong: QueueItem[], now: Date): Promise<void> {
-  await saveLessonResult(lessonId, score, now);
+/** Puts course words into review (both directions); cards that already exist are left as they are. */
+async function addCourseCards(wordIds: string[], now: Date): Promise<void> {
   const existing = new Set((await allCards()).map((c) => c.id));
   const fresh: CardRecord[] = [];
   for (const w of wordIds)
     for (const dir of ['recog', 'recall'] as const)
       if (!existing.has(cardId(w, dir))) fresh.push(gradeCard(newCard(w, dir, 'course', now), 3, now));
   await putCards(fresh);
+}
+
+export async function finishLesson(lessonId: string, wordIds: string[], score: number, wrong: QueueItem[], now: Date): Promise<void> {
+  await saveLessonResult(lessonId, score, now);
+  await addCourseCards(wordIds, now);
   for (const item of wrong) await addMistake(item, now);
   await saveDays(recordLesson(await getDays(), now));
   await refreshGoal(now);
@@ -47,6 +52,9 @@ export async function finishLesson(lessonId: string, wordIds: string[], score: n
 
 export async function finishTest(sectionId: string, score: number, wrong: QueueItem[], now: Date): Promise<void> {
   await saveTestResult(sectionId, score, now);
+  // A passed test can skip the section's lessons: its words still go into review.
+  const section = course.sections.find((s) => s.id === sectionId);
+  if (section && score >= TEST_PASS) await addCourseCards([...new Set(section.lessons.flatMap((l) => l.words))], now);
   for (const item of wrong) await addMistake(item, now);
   await refreshGoal(now);
 }

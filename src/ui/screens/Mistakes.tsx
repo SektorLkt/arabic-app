@@ -1,22 +1,27 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { listMistakes, removeMistake } from '../../lib/repo';
 import { Session } from '../../lib/session';
+import { needsVoice } from '../../lib/lessonBuilder';
 import { useApp } from '../state';
 import { go } from '../router';
 import { ExerciseView } from '../exercises/ExerciseView';
 import { ProgressBar } from '../components/ProgressBar';
 
 export function Mistakes() {
-  const { refresh } = useApp();
+  const { refresh, tts } = useApp();
   const session = useRef<Session | null>(null);
   const [total, setTotal] = useState<number | null>(null);
+  const [skipped, setSkipped] = useState(0);
   const [n, setN] = useState(0);
   const [fixed, setFixed] = useState(0);
 
   useEffect(() => {
     listMistakes(20).then((ms) => {
-      session.current = new Session(ms.map((m) => m.item), { requeue: false });
-      setTotal(ms.length);
+      // Listening-only items stay saved until an Arabic voice is available.
+      const items = ms.map((m) => m.item).filter((it) => tts || !needsVoice(it.ex));
+      session.current = new Session(items, { requeue: false });
+      setSkipped(ms.length - items.length);
+      setTotal(items.length);
     });
   }, []);
 
@@ -35,6 +40,7 @@ export function Mistakes() {
   const s = session.current;
   let body;
   if (total === null) body = <p class="muted">Загрузка…</p>;
+  else if (total === 0 && skipped > 0) body = <div class="card"><p style={{ margin: 0 }}>Остались только задания на слух. Они появятся здесь, когда на телефоне будет арабский голос (см. Настройки).</p></div>;
   else if (total === 0) body = <div class="card"><p style={{ margin: 0 }}>Ошибок нет 🎉 Сюда попадают задания, на которые вы ответили неверно.</p></div>;
   else if (s && !s.finished()) {
     const item = s.current()!;

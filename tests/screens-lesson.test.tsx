@@ -110,6 +110,30 @@ test('passing a section test unlocks the next section on Path', async () => {
   expect((s2 as HTMLButtonElement).disabled).toBe(false);
 });
 
+test('passing a section test puts its words into review without resetting known ones', async () => {
+  const past = new Date(2026, 0, 1);
+  const known = gradeCard(gradeCard(newCard('s1.kitab', 'recog', 'course', past), 3, past), 3, new Date(2026, 0, 5));
+  await putCards([known]);
+  wrap(<SectionTest sectionId="s1" />);
+  await screen.findByText('Произнесите вслух');
+  await answerAll();
+  await screen.findByText('Раздел засчитан');
+  const words = [...new Set(course.sections.find((s) => s.id === 's1')!.lessons.flatMap((l) => l.words))];
+  await waitFor(async () => expect((await allCards()).length).toBe(words.length * 2));
+  const cards = await allCards();
+  for (const w of words) for (const d of ['recog', 'recall']) expect(cards.some((c) => c.id === `${w}|${d}`)).toBe(true);
+  expect(cards.find((c) => c.id === 's1.kitab|recog')).toEqual(known);
+});
+
+test('a failed section test adds no review cards', async () => {
+  wrap(<SectionTest sectionId="s1" />);
+  await screen.findByText('Произнесите вслух');
+  await answerAll(false);
+  await screen.findByText('Пока не засчитано');
+  await waitFor(async () => expect((await getTestProgress())['s1']?.passed).toBe(false));
+  expect(await allCards()).toEqual([]);
+});
+
 test('Path: locked lessons are disabled and test-out is offered for the first locked section', async () => {
   wrap(<Path />);
   fireEvent.click(screen.getByRole('tab', { name: 'Основной' }));

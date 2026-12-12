@@ -92,6 +92,22 @@ test('mistake disappears after a correct answer', async () => {
   await waitFor(async () => expect(await listMistakes(10)).toEqual([]));
 });
 
+test('without an Arabic voice, saved listening mistakes are skipped but kept', async () => {
+  const listen: QueueItem = {
+    key: 'w:s1.kitab:listen', source: 'auto',
+    ex: { kind: 'choice', prompt: 'Прослушайте и выберите перевод', audio: 'كِتَابٌ', options: ['книга', 'дом'], answer: 0, explain: 'x' },
+  };
+  const speak: QueueItem = { key: 's1.1#0', source: 'authored', ex: { kind: 'speak', ar: 'مَرْحَبًا', ru: 'привет' } };
+  await addMistake(speak, past);
+  await addMistake(listen, new Date(2026, 0, 2));
+  wrap(<Mistakes />);
+  await screen.findByText('Произнесите вслух');
+  expect(screen.queryByText('Прослушайте и выберите перевод')).toBeNull();
+  click('Получилось');
+  click('Дальше');
+  await waitFor(async () => expect((await listMistakes(10)).map((m) => m.key)).toEqual(['w:s1.kitab:listen']));
+});
+
 test('import of a bad file shows the Russian error and keeps progress', async () => {
   await saveLessonResult('r0.1', 1, past);
   wrap(<Settings />);
