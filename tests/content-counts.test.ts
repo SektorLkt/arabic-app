@@ -1,4 +1,4 @@
-import { course } from '../src/content';
+import { course, surahs } from '../src/content';
 import type { Exercise, Track } from '../src/content/schema';
 
 const track = (t: Track) => course.sections.filter((s) => s.track === t);
@@ -71,4 +71,29 @@ test.each([
 
 test('main track: at least 120 words', () => {
   expect(track('main').flatMap((s) => s.vocab).length).toBeGreaterThanOrEqual(120);
+});
+
+
+test('quran: surahs 1, 112, 113, 114 are studied word by word', () => {
+  for (const n of [1, 112, 113, 114]) expect(surahs[n], `сура ${n}`).toBeDefined();
+  const studied = track('quran').flatMap((s) => s.lessons.map((l) => l.surah)).filter((n) => n !== undefined);
+  expect(studied.sort((a, b) => a! - b!)).toEqual([1, 112, 113, 114]);
+});
+
+test('quran: at least 95 words, every word of q3–q4 has an ayah example', () => {
+  expect(track('quran').flatMap((s) => s.vocab).length).toBeGreaterThanOrEqual(95);
+  for (const id of ['q3', 'q4']) {
+    const s = section(id);
+    expect(s?.track).toBe('quran');
+    for (const w of s!.vocab) expect(w.example, w.id).toBeDefined();
+  }
+});
+
+test('quran: exercises never put Quran text where the speech engine could read it', () => {
+  for (const s of track('quran'))
+    for (const l of s.lessons)
+      for (const ex of l.exercises) {
+        expect(ex.kind, l.id).not.toBe('speak');
+        if (ex.kind === 'choice') expect(ex.ar ?? ex.audio, l.id).toBeUndefined();
+      }
 });
