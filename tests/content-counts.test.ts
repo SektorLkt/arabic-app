@@ -28,3 +28,26 @@ test('reading: lessons 3–7 have a typed exercise that checks harakat', () => {
   for (const l of track('reading')[0].lessons.slice(2, 7))
     expect(l.exercises.some((ex) => ex.kind === 'typed' && ex.harakat), l.id).toBe(true);
 });
+
+const section = (id: string) => course.sections.find((s) => s.id === id);
+const kinds = (id: string) => section(id)!.lessons.flatMap((l) => l.exercises.map((e) => e.kind));
+
+test.each(['s1', 's2'])('main %s: 5 lessons of 5–8 words, at least 1 dialogue and 2 speaking exercises', (id) => {
+  const s = section(id);
+  expect(s?.track).toBe('main');
+  expect(s!.lessons).toHaveLength(5);
+  for (const l of s!.lessons) {
+    expect(l.words.length, l.id).toBeGreaterThanOrEqual(5);
+    expect(l.words.length, l.id).toBeLessThanOrEqual(8);
+  }
+  expect(kinds(id).filter((k) => k === 'passage').length).toBeGreaterThanOrEqual(1);
+  expect(kinds(id).filter((k) => k === 'speak').length).toBeGreaterThanOrEqual(2);
+});
+
+test('main lessons: at least 4 authored exercises of at least 3 kinds', () => {
+  for (const s of track('main'))
+    for (const l of s.lessons) {
+      expect(l.exercises.length, l.id).toBeGreaterThanOrEqual(4);
+      expect(new Set(l.exercises.map((e) => e.kind)).size, l.id).toBeGreaterThanOrEqual(3);
+    }
+});
