@@ -95,15 +95,19 @@ export function LessonPlayer({ id }: { id: string }) {
           <div class="card">
             <h2 style={{ marginTop: 0 }}>{card.title}</h2>
             <RichText text={card.body} />
-            {card.examples?.map((e) => (
-              <div class="row" style={{ borderTop: '1px solid var(--line)', paddingTop: 8 }}>
-                <SpeakButton text={e.ar} />
-                <div class="grow">
-                  <ArabicText text={e.ar} size={1.6} block />
-                  <span class="muted">{e.ru}</span>
-                </div>
+            {card.examples?.length ? (
+              <div class="examples">
+                {card.examples.map((e) => (
+                  <div class="example row">
+                    <SpeakButton text={e.ar} />
+                    <div class="grow">
+                      <ArabicText text={e.ar} size={1.6} block />
+                      <span class="example-ru">{e.ru}</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            ) : null}
           </div>
           <button type="button" class="btn" onClick={() => setStep(last ? afterCards() : { kind: 'card', i: effective.i + 1 })}>
             {last ? (lesson.surah !== undefined ? 'К суре' : words.length ? 'К словам' : 'К упражнениям') : 'Дальше'}

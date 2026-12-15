@@ -157,3 +157,10 @@ test('Path: lesson names tell done and locked apart', async () => {
   expect(screen.getByRole('button', { name: /^Урок s1\.2: Урок s1\.2$/ })).toBeTruthy();
   expect(screen.getByRole('button', { name: /^Урок s1\.3: .* — закрыт$/ })).toBeTruthy();
 });
+
+test('lesson card: examples are a plate with Arabic and the translation', async () => {
+  wrap(<LessonPlayer id="r0.1" />);
+  const ru = await screen.findByText('книга');
+  expect(ru.className).toBe('example-ru');
+  expect(ru.closest('.examples .example')).toBeTruthy();
+});

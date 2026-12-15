@@ -232,6 +232,19 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius); background
 .timer { display: inline-flex; align-items: center; gap: 6px; }
 .timer .icon { color: var(--gold); }
 
+/* Reading: lesson explanations and answer explanations */
+.rich { font-weight: 500; }
+/* Room for an inline Arabic word (1.5rem × the Arabic size setting), so a line with Arabic is as tall as one without. */
+.rich p, .rich li, .feedback p { line-height: max(1.7em, calc(1.8rem * var(--ar-scale, 1))); }
+.rich .ar, .feedback p .ar { line-height: 1; }
+.rich ul { margin: 10px 0; padding-inline-start: 22px; }
+.rich li { margin: 4px 0; }
+.examples { margin-top: 16px; padding: 2px 14px; border-radius: 18px; background: var(--primary-soft); }
+.example { padding: 10px 0; }
+.example + .example { border-top: 1px solid color-mix(in srgb, var(--primary) 22%, transparent); }
+.example .ar { line-height: 1.7; }
+.example-ru { font-weight: 700; color: var(--ink); }
+
 /* Today */
 .today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .today-head h1 { margin-bottom: 0; }

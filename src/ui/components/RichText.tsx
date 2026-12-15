@@ -6,8 +6,8 @@ const ARABIC_RUN = /([؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿](?:[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿\s]*[
 /** A vowel mark with no letter, shown on a tatweel so it does not hang over the neighbouring text. */
 function arabic(chunk: string, key: string) {
   return isBareMark(chunk.trim())
-    ? <ArabicText key={key} class="ar-mark" text={'\u0640' + chunk.trim()} size={1.35} />
-    : <ArabicText key={key} text={chunk} size={1.35} />;
+    ? <ArabicText key={key} class="ar-mark" text={'\u0640' + chunk.trim()} size={1.8} />
+    : <ArabicText key={key} text={chunk} size={1.5} />;
 }
 
 function inline(text: string) {
