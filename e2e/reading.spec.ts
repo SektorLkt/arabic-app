@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { btn, lesson } from './helpers';
+import { answerCurrent, btn, lesson } from './helpers';
 
 test.use({ viewport: { width: 360, height: 740 } });
 
@@ -71,4 +71,35 @@ test('report link has room above it', async ({ page }) => {
   const options = (await page.locator('.options').first().boundingBox())!;
   const report = (await btn(page, 'Сообщить об ошибке').boundingBox())!;
   expect(report.y - (options.y + options.height)).toBeGreaterThanOrEqual(24);
+});
+
+test.describe('answer panel', () => {
+  const answerFirst = async (page: Page) => {
+    await page.goto('/#/lesson/r0.1');
+    for (let i = 0; i < lesson.cards.length - 1; i++) await btn(page, 'Дальше').click();
+    await btn(page, 'К упражнениям').click();
+    await answerCurrent(page);
+    await expect(page.locator('.feedback')).toBeVisible();
+  };
+
+  test.describe('on a tall phone', () => {
+    test.use({ viewport: { width: 412, height: 915 } });
+    test('answer panel sits at the bottom of a short exercise', async ({ page }) => {
+      await answerFirst(page);
+      const box = (await page.locator('.feedback').boundingBox())!;
+      const h = await page.evaluate(() => innerHeight);
+      expect(Math.abs(box.y + box.height - h)).toBeLessThanOrEqual(1);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight), 'the page does not scroll').toBeLessThanOrEqual(h);
+    });
+  });
+
+  test.describe('on a short screen', () => {
+    test.use({ viewport: { width: 412, height: 600 } });
+    test('answer panel on a long exercise still shows its button', async ({ page }) => {
+      await answerFirst(page);
+      await expect(page.getByRole('status').getByRole('button', { name: 'Дальше' })).toBeInViewport();
+      const box = (await page.locator('.feedback').boundingBox())!;
+      expect(box.y + box.height).toBeLessThanOrEqual(await page.evaluate(() => innerHeight) + 1);
+    });
+  });
 });
