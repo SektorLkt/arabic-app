@@ -254,7 +254,7 @@ input[type=range], input[type=checkbox] { accent-color: var(--primary); }
 .example-ru { font-weight: 700; color: var(--ink); }
 
 /* Today */
-.today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.today-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 18px; }
 .today-head h1 { margin-bottom: 0; }
 .today-head .streak { font-size: 1rem; padding: 6px 14px; white-space: nowrap; border-color: var(--clay-line); box-shadow: 0 4px 0 var(--clay-line); }
 .goal-line { font-weight: 800; margin-bottom: 10px; }
@@ -265,7 +265,7 @@ input[type=range], input[type=checkbox] { accent-color: var(--primary); }
 .hero .mini-tiles { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
 .mini-tile { min-width: 52px; height: 52px; padding: 0 8px; display: grid; place-items: center; background: var(--card); color: var(--primary); border-radius: 14px; box-shadow: 0 4px 0 var(--primary-dark); font-size: calc(1.4rem * var(--ar-scale, 1)); line-height: 1; }
 .hero .hero-btn { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 12px 20px; border-radius: 999px; background: var(--card); color: var(--ink); font-weight: 900; box-shadow: 0 4px 0 var(--primary-dark); }
-.tile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.tile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: 14px; }
 .tile-card > span { display: block; }
 .tile-card .icon-tile { display: grid; margin-bottom: 10px; }
 .tile-card.row .icon-tile { margin-bottom: 0; }
@@ -301,5 +301,5 @@ input[type=range], input[type=checkbox] { accent-color: var(--primary); }
 .voice-steps { margin: 0 0 12px; padding-inline-start: 22px; line-height: 1.5; }
 .voice-steps li { margin: 4px 0; }
 .voice-missing { margin: 0 0 12px; color: var(--ink); font-weight: 700; }
-.voice-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.voice-actions .btn { flex: 1 1 140px; width: auto; min-height: 48px; font-size: 1rem; }
+.voice-actions { display: grid; gap: 10px; }
+.voice-actions .btn { min-height: 48px; font-size: 1rem; margin-bottom: 5px; }
