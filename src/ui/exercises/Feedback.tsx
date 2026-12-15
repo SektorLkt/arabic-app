@@ -2,6 +2,7 @@ import { hasArabic } from '../../lib/arabic';
 import { ArabicText } from '../components/ArabicText';
 import type { ExResult } from './types';
 import { Icon } from '../components/Icon';
+import { RichInline } from '../components/RichText';
 
 export function Feedback({ result, onNext }: { result: ExResult; onNext(): void }) {
   return (
@@ -17,7 +18,7 @@ export function Feedback({ result, onNext }: { result: ExResult; onNext(): void 
         </p>
       )}
       {result.note && <p class="small">{result.note}</p>}
-      {result.explain && <p>{result.explain}</p>}
+      {result.explain && <p><RichInline text={result.explain} /></p>}
       <button type="button" class={`btn ${result.correct ? 'ok' : 'danger'}`} onClick={onNext} autoFocus>
         Дальше
       </button>

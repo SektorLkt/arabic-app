@@ -98,6 +98,7 @@ b, strong { font-weight: 800; }
 
 .ar { font-family: 'Noto Naskh Arabic', 'Amiri', serif; font-weight: 400; line-height: 2; unicode-bidi: isolate; }
 .ar.quran { font-family: 'Amiri', 'Noto Naskh Arabic', serif; line-height: 2.2; }
+.ar-mark { color: var(--primary); }
 
 .card { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); box-shadow: 0 5px 0 var(--line); padding: 16px; margin-bottom: 16px; }
 .card.tap { cursor: pointer; display: block; width: 100%; text-align: start; color: inherit; font: inherit; }

@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/preact
 import type { ComponentChildren } from 'preact';
 import { ExerciseView } from '../src/ui/exercises/ExerciseView';
 import { Flashcard } from '../src/ui/exercises/Flashcard';
+import { Feedback } from '../src/ui/exercises/Feedback';
+import { RichText } from '../src/ui/components/RichText';
 import { AppContext, type AppState } from '../src/ui/state';
 import { DEFAULT_SETTINGS, listReports } from '../src/lib/repo';
 import type { QueueItem } from '../src/lib/types';
@@ -27,7 +29,7 @@ test('choice: wrong answer shows the correct option and the explanation, then Д
   fireEvent.click(screen.getByRole('button', { name: 'книга' }));
   expect(screen.getByText('Неверно')).toBeTruthy();
   expect(screen.getByText(/Правильный ответ/)).toBeTruthy();
-  expect(screen.getByText('بَيْتٌ — дом')).toBeTruthy();
+  expect(screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'بَيْتٌ — дом')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Дальше' }));
   expect(onAnswer).toHaveBeenCalledWith(false);
 });
@@ -202,4 +204,23 @@ test('choice: longer Arabic words and phrases stay a full-width list', () => {
 test('choice: Russian options stay a single column', () => {
   wrap(<ExerciseView item={item(choice)} onAnswer={() => {}} showHints={false} />);
   expect(screen.getByRole('button', { name: 'дом' }).parentElement!.className).toBe('options');
+});
+
+test('rich text: a vowel mark with no letter sits on a tatweel', () => {
+  const { container } = render(<RichText text={'- фатха َ (чёрточка сверху)\n- ٌ — «-ун»'} />);
+  const marks = [...container.querySelectorAll('.ar-mark')].map((e) => e.textContent);
+  expect(marks).toEqual(['ـَ', 'ـٌ']);
+});
+
+test('rich text: words keep their marks as they are', () => {
+  const { container } = render(<RichText text="другое слово: كَتَبَ — написал" />);
+  expect(container.querySelector('.ar-mark')).toBeNull();
+  expect(container.querySelector('.ar')!.textContent).toBe('كَتَبَ');
+});
+
+test('feedback: the explanation shows Arabic in the Arabic font and keeps bold', () => {
+  wrap(<Feedback result={{ correct: false, answer: 'ذ', explain: '**ذ** — как د, но с точкой' }} onNext={() => {}} />);
+  const p = screen.getByText(/как/).closest('p')!;
+  expect([...p.querySelectorAll('.ar')].map((e) => e.textContent)).toEqual(['ذ', 'د']);
+  expect(p.querySelector('b .ar')!.textContent).toBe('ذ');
 });

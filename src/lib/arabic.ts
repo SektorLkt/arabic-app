@@ -14,6 +14,11 @@ export function hasArabic(s: string): boolean {
   return ARABIC_LETTER_RE.test(s);
 }
 
+/** A vowel mark (harakat, tanwin, sukun, shadda, dagger alef) written on its own, with no letter to sit on. */
+export function isBareMark(s: string): boolean {
+  return /^[\u064B-\u065F\u0670\s]+$/.test(s) && /[\u064B-\u065F\u0670]/.test(s);
+}
+
 export function stripHarakat(s: string): string {
   return s.replace(HARAKAT_RE, '');
 }

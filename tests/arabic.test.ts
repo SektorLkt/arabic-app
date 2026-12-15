@@ -1,4 +1,4 @@
-import { normalizeArabic, checkTyped, similarity, quranTokens, stripBasmala, BASMALA, hasArabic, stripHarakat, tokensWithoutHarakat } from '../src/lib/arabic';
+import { normalizeArabic, checkTyped, similarity, quranTokens, stripBasmala, BASMALA, hasArabic, stripHarakat, tokensWithoutHarakat, isBareMark } from '../src/lib/arabic';
 
 test('alef variants, ya forms, tatweel, persian letters', () => {
   expect(normalizeArabic('أَإِآٱ')).toBe('اااا');
@@ -60,4 +60,12 @@ test('stripBasmala handles shadda/vowel order as in the Tanzil source', () => {
   const src = 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
   expect(stripBasmala(src + ' قُلْ', 112, 1)).toBe('قُلْ');
   expect(BASMALA).toBe(src);
+});
+
+test('isBareMark: harakat alone, not letters', () => {
+  expect(isBareMark('َ')).toBe(true);
+  expect(isBareMark('ٌ')).toBe(true);
+  expect(isBareMark('ٰ')).toBe(true);
+  expect(isBareMark('كَتَبَ')).toBe(false);
+  expect(isBareMark('')).toBe(false);
 });
