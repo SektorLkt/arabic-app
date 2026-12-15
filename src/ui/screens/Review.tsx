@@ -8,6 +8,7 @@ import { dueDate, gradeCard, isNew } from '../../lib/srs';
 import { localDay } from '../../lib/dates';
 import type { QueueItem, Rating4 } from '../../lib/types';
 import { useApp } from '../state';
+import { useFocus } from '../focus';
 import { go } from '../router';
 import { ExerciseView } from '../exercises/ExerciseView';
 import { Flashcard } from '../exercises/Flashcard';
@@ -53,6 +54,7 @@ export function Review() {
     });
   };
   useEffect(start, []);
+  useFocus(!!round && round.items.length > 0 && queue.length > 0);
 
   /** Grades on the first attempt only; wrong answers come back at the end of this round. */
   const handle = async (it: ReviewItem, rating: Rating4) => {

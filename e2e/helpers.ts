@@ -37,3 +37,15 @@ export async function answerCurrent(page: Page) {
   await btn(page, ex.options[ex.answer]).click();
 }
 
+
+/** Answers a choice exercise on screen wrongly; false when the screen is not a choice exercise of r0.1. */
+export async function answerWrong(page: Page): Promise<boolean> {
+  const prompt = (await page.locator('.prompt').first().innerText()).trim();
+  const arBox = page.locator('.ar-big .ar');
+  const ar = (await arBox.count()) ? (await arBox.first().innerText()).trim() : undefined;
+  const ex = lesson.exercises.find((e): e is Extract<Ex, { kind: 'choice' }> =>
+    e.kind === 'choice' && e.prompt === prompt && e.ar === ar);
+  if (!ex) return false;
+  await btn(page, ex.options[(ex.answer + 1) % ex.options.length]).click();
+  return true;
+}

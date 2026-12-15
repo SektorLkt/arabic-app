@@ -1,4 +1,6 @@
+import { useState } from 'preact/hooks';
 import { AppProvider } from './ui/state';
+import { FocusContext } from './ui/focus';
 import { useRoute } from './ui/router';
 import { TabBar } from './ui/components/TabBar';
 import { UpdateBanner } from './ui/components/UpdateBanner';
@@ -16,7 +18,8 @@ import { SectionTest } from './ui/screens/SectionTest';
 
 function Shell() {
   const route = useRoute();
-  const focused = route.name === 'lesson' || route.name === 'test';
+  const [busy, setBusy] = useState(false);
+  const focused = route.name === 'lesson' || route.name === 'test' || busy;
   let screen;
   switch (route.name) {
     case 'path': screen = <Path key={route.params.track ?? ''} initialTrack={route.params.track as Track | undefined} />; break;
@@ -33,7 +36,7 @@ function Shell() {
   return (
     <div class={`app ${focused ? 'focused' : ''}`}>
       <UpdateBanner />
-      {screen}
+      <FocusContext.Provider value={setBusy}>{screen}</FocusContext.Provider>
       {!focused && <TabBar current={route.name} />}
     </div>
   );

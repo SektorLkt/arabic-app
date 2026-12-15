@@ -3,6 +3,7 @@ import { listMistakes, removeMistake } from '../../lib/repo';
 import { Session } from '../../lib/session';
 import { needsVoice } from '../../lib/lessonBuilder';
 import { useApp } from '../state';
+import { useFocus } from '../focus';
 import { go } from '../router';
 import { ExerciseView } from '../exercises/ExerciseView';
 import { ProgressBar } from '../components/ProgressBar';
@@ -39,6 +40,7 @@ export function Mistakes() {
   };
 
   const s = session.current;
+  useFocus(total !== null && total > 0 && !!s && !s.finished());
   let body;
   if (total === null) body = <p class="muted">Загрузка…</p>;
   else if (total === 0 && skipped > 0) body = <div class="card"><p style={{ margin: 0 }}>Остались только задания на слух. Они появятся здесь, когда на телефоне будет арабский голос (см. Настройки).</p></div>;

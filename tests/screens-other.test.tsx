@@ -6,6 +6,7 @@ import { Mistakes } from '../src/ui/screens/Mistakes';
 import { MyWords } from '../src/ui/screens/MyWords';
 import { Settings } from '../src/ui/screens/Settings';
 import { Today } from '../src/ui/screens/Today';
+import { App } from '../src/app';
 import { AppContext, AppProvider, type AppState } from '../src/ui/state';
 import {
   DEFAULT_SETTINGS, allCards, putCards, addMistake, listMistakes, saveLessonResult, getLessonProgress, saveCustomWord, saveList,
@@ -148,4 +149,33 @@ test('today: the daily goal shows lessons done and a progress bar', async () => 
 test('today: the continue card starts the next lesson', async () => {
   wrap(<Today />);
   expect(await screen.findByRole('button', { name: /Продолжить · Урок r0\.1.*Начать урок/ })).toBeTruthy();
+});
+
+test('review: the tab bar hides during an exercise and returns on the done screen', async () => {
+  await putCards([learned('s1.kitab')]);
+  location.hash = '#/review';
+  render(<App />);
+  await screen.findByText('Произнесите вслух');
+  expect(screen.queryByRole('navigation')).toBeNull();
+  click('Получилось');
+  click('Дальше');
+  await screen.findByText('Повторено: 1');
+  expect(screen.getByRole('navigation')).toBeTruthy();
+});
+
+test('review: nothing to review keeps the tab bar', async () => {
+  location.hash = '#/review';
+  render(<App />);
+  await screen.findByText('На сегодня всё повторено');
+  expect(screen.getByRole('navigation')).toBeTruthy();
+});
+
+test('mistakes: the tab bar hides during an exercise and comes back after leaving', async () => {
+  await addMistake({ key: 's1.1#0', source: 'authored', ex: { kind: 'speak', ar: 'مَرْحَبًا', ru: 'привет' } }, past);
+  location.hash = '#/mistakes';
+  render(<App />);
+  await screen.findByText('Произнесите вслух');
+  expect(screen.queryByRole('navigation')).toBeNull();
+  click('Выйти');
+  expect(await screen.findByRole('navigation')).toBeTruthy();
 });
