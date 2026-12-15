@@ -10,7 +10,7 @@ import { App } from '../src/app';
 import { AppContext, AppProvider, type AppState } from '../src/ui/state';
 import {
   DEFAULT_SETTINGS, allCards, putCards, addMistake, listMistakes, saveLessonResult, getLessonProgress, saveCustomWord, saveList,
-  listCustomWords,
+  listCustomWords, getSettings, saveSettings,
 } from '../src/lib/repo';
 import { gradeCard, newCard } from '../src/lib/srs';
 import type { QueueItem } from '../src/lib/types';
@@ -26,9 +26,22 @@ vi.mock('../src/lib/lessonBuilder', async (orig) => ({
 
 beforeEach(freshDb);
 afterEach(cleanup);
+afterEach(() => {
+  delete (globalThis as { speechSynthesis?: unknown }).speechSynthesis;
+  delete (globalThis as { SpeechSynthesisUtterance?: unknown }).SpeechSynthesisUtterance;
+});
+
+/** Pretends the phone now has an Arabic voice. */
+function arabicVoice() {
+  (globalThis as unknown as { speechSynthesis: unknown }).speechSynthesis = {
+    getVoices: () => [{ lang: 'ar-SA', name: 'ar' }],
+    addEventListener: () => {}, removeEventListener: () => {}, cancel: () => {}, speak: () => {},
+  };
+  (globalThis as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class { constructor(public text: string) {} };
+}
 
 const state = (o: Partial<AppState> = {}): AppState => ({
-  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, recog: false, refresh: () => {}, version: 0, ...o,
+  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, recog: false, refresh: () => {}, version: 0, ttsChecked: true, recheckTts: async () => false, ...o,
 });
 const wrap = (ui: ComponentChildren) => render(<AppContext.Provider value={state()}>{ui}</AppContext.Provider>);
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
@@ -178,4 +191,70 @@ test('mistakes: the tab bar hides during an exercise and comes back after leavin
   expect(screen.queryByRole('navigation')).toBeNull();
   click('Выйти');
   expect(await screen.findByRole('navigation')).toBeTruthy();
+});
+
+const hint = () => screen.queryByRole('heading', { name: 'Включите арабский голос' });
+
+test('today: without an Arabic voice a card explains how to install one', async () => {
+  wrap(<Today />);
+  expect(await screen.findByRole('heading', { name: 'Включите арабский голос' })).toBeTruthy();
+  expect(screen.getByText(/Синтез речи/)).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Проверить снова' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Скрыть' })).toBeTruthy();
+});
+
+test('today: no voice card while the voice check is still running', async () => {
+  render(<AppContext.Provider value={state({ ttsChecked: false })}><Today /></AppContext.Provider>);
+  await screen.findByText('уроков 0 из 1');
+  expect(hint()).toBeNull();
+});
+
+test('today: no voice card when a voice is found', async () => {
+  render(<AppContext.Provider value={state({ tts: true })}><Today /></AppContext.Provider>);
+  await screen.findByText('уроков 0 из 1');
+  expect(hint()).toBeNull();
+});
+
+test('today: hiding the voice card remembers it', async () => {
+  render(<AppProvider><Today /></AppProvider>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Скрыть' }));
+  await waitFor(() => expect(hint()).toBeNull());
+  await waitFor(async () => expect((await getSettings()).voiceHintHidden).toBe(true));
+});
+
+test('today: check again finds a newly installed voice', async () => {
+  render(<AppProvider><Today /></AppProvider>);
+  await screen.findByRole('heading', { name: 'Включите арабский голос' });
+  arabicVoice();
+  click('Проверить снова');
+  await waitFor(() => expect(hint()).toBeNull());
+});
+
+test('today: check again without a voice says to restart the app', async () => {
+  render(<AppProvider><Today /></AppProvider>);
+  await screen.findByRole('heading', { name: 'Включите арабский голос' });
+  click('Проверить снова');
+  expect(await screen.findByText(/Пока не найден/)).toBeTruthy();
+});
+
+test('the app checks for a voice again when it comes back to the screen', async () => {
+  render(<AppProvider><Today /></AppProvider>);
+  await screen.findByRole('heading', { name: 'Включите арабский голос' });
+  arabicVoice();
+  document.dispatchEvent(new Event('visibilitychange'));
+  await waitFor(() => expect(hint()).toBeNull());
+});
+
+test('settings: without a voice it shows the steps and a check button, but no hide', async () => {
+  wrap(<Settings />);
+  expect(await screen.findByRole('button', { name: 'Проверить снова' })).toBeTruthy();
+  expect(screen.getByText(/Синтез речи/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Скрыть' })).toBeNull();
+});
+
+test('today: a hidden voice card does not flash before saved settings reach the app', async () => {
+  await saveSettings({ ...DEFAULT_SETTINGS, voiceHintHidden: true });
+  wrap(<Today />);  // the app-wide settings are still the defaults here
+  await screen.findByText('уроков 0 из 1');
+  expect(hint()).toBeNull();
 });

@@ -11,6 +11,7 @@ import { ProgressBar } from '../components/ProgressBar';
 import { Icon } from '../components/Icon';
 import { ruDays } from '../../lib/plural';
 import { lessonPreview } from '../../lib/preview';
+import { VoiceHelp } from '../components/VoiceHelp';
 
 async function load() {
   const now = new Date();
@@ -28,11 +29,12 @@ async function load() {
     streak: streak(days, now),
     hasMistakes: mistakes.length > 0,
     dailyLessons: settings.dailyLessons,
+    voiceHintHidden: settings.voiceHintHidden,
   };
 }
 
 export function Today() {
-  const { version } = useApp();
+  const { version, tts, ttsChecked, settings, setSettings } = useApp();
   const { data } = useAsync(load, [version]);
   const goal = data ? (data.remaining > 0 ? data.dailyLessons : 0) : 0;
   const doneLessons = data ? Math.min(data.today.lessons, data.dailyLessons) : 0;
@@ -67,6 +69,14 @@ export function Today() {
             </button>
           ) : (
             <div class="card"><p style={{ margin: 0 }}>Все уроки пройдены. Повторяйте слова и загляните в раздел «Коран».</p></div>
+          )}
+
+          {ttsChecked && !tts && !settings.voiceHintHidden && !data.voiceHintHidden && (
+            <section class="card voice-hint">
+              <h2 class="voice-title">Включите арабский голос</h2>
+              <p class="muted small voice-why">Без него не слышно произношения, а задания на слух пропускаются.</p>
+              <VoiceHelp onHide={() => void setSettings({ ...settings, voiceHintHidden: true })} />
+            </section>
           )}
 
           <div class="tile-grid">

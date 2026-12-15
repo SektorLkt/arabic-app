@@ -30,7 +30,7 @@ beforeEach(freshDb);
 afterEach(cleanup);
 
 const state = (o: Partial<AppState> = {}): AppState => ({
-  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, recog: false, refresh: () => {}, version: 0, ...o,
+  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, recog: false, refresh: () => {}, version: 0, ttsChecked: true, recheckTts: async () => false, ...o,
 });
 const wrap = (ui: ComponentChildren) => render(<AppContext.Provider value={state()}>{ui}</AppContext.Provider>);
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));

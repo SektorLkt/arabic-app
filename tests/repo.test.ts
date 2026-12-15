@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import { freshDb } from './helpers';
+import { openDb } from '../src/lib/db';
 import {
   getSettings, saveSettings, DEFAULT_SETTINGS, saveLessonResult, getLessonProgress, saveTestResult, getTestProgress,
   putCards, allCards, saveCustomWord, deleteCustomWord, listLists, saveList, deleteList, addMistake, listMistakes,
@@ -70,4 +71,9 @@ test('days roundtrip', async () => {
   expect(await getDays()).toEqual({});
   await saveDays({ '2026-12-11': { lessons: 1, reviews: 3, goalMet: true } });
   expect((await getDays())['2026-12-11'].reviews).toBe(3);
+});
+
+test('settings saved before voiceHintHidden existed read it as false', async () => {
+  await (await openDb()).put('meta', { newPerDay: 5 }, 'settings');
+  expect((await getSettings()).voiceHintHidden).toBe(false);
 });

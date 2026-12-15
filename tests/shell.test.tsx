@@ -10,7 +10,7 @@ import { freshDb } from './helpers';
 beforeEach(freshDb);
 
 const state = (o: Partial<AppState> = {}): AppState => ({
-  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: true, recog: false, refresh: () => {}, version: 0, ...o,
+  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: true, recog: false, refresh: () => {}, version: 0, ttsChecked: true, recheckTts: async () => false, ...o,
 });
 
 test('SpeakButton hidden without a voice', () => {

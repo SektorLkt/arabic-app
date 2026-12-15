@@ -294,3 +294,12 @@ input[type=range], input[type=checkbox] { accent-color: var(--primary); }
 .lesson-row.current .lesson-tile { background: var(--gold-fill); border-color: var(--gold-fill); color: #2B2320; box-shadow: 0 4px 0 var(--gold-dark); }
 .lesson-row.locked .lesson-tile { background: var(--line); border-color: var(--line); color: var(--muted); }
 .start-pill { flex: none; padding: 8px 14px; border-radius: 999px; background: var(--btn); color: var(--btn-ink); font-weight: 900; font-size: 0.9rem; box-shadow: 0 3px 0 var(--btn-dark); }
+
+/* Voice hint: how to install an Arabic voice (Today card and Settings) */
+.voice-title { margin: 0 0 4px; font-size: 1.1rem; font-weight: 900; line-height: 1.25; }
+.voice-why { margin: 0 0 10px; }
+.voice-steps { margin: 0 0 12px; padding-inline-start: 22px; line-height: 1.5; }
+.voice-steps li { margin: 4px 0; }
+.voice-missing { margin: 0 0 12px; color: var(--ink); font-weight: 700; }
+.voice-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.voice-actions .btn { flex: 1 1 140px; width: auto; min-height: 48px; font-size: 1rem; }

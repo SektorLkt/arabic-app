@@ -10,6 +10,7 @@ import { useAsync } from '../useAsync';
 import { ArabicText } from '../components/ArabicText';
 import { downloadText } from '../download';
 import { Icon } from '../components/Icon';
+import { VoiceHelp } from '../components/VoiceHelp';
 
 function NumberField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange(v: number): void }) {
   return (
@@ -79,12 +80,12 @@ export function Settings() {
           <input type="checkbox" checked={settings.useOwnKeyboard} onChange={() => update({ useOwnKeyboard: !settings.useOwnKeyboard })} />
           Встроенная арабская клавиатура в упражнениях
         </label>
-        <p class="small">
-          {tts ? <span class="chip ok"><Icon name="check" size={16} /> Арабский голос найден</span> : (
-            <>Арабский голос не найден, поэтому кнопки озвучки скрыты. На Android: Настройки → Система → Язык и ввод →
-              Синтез речи → Google → Установить голосовые данные → Арабский. Потом перезапустите приложение.</>
-          )}
-        </p>
+        {tts ? <p class="small"><span class="chip ok"><Icon name="check" size={16} /> Арабский голос найден</span></p> : (
+          <>
+            <p class="small">Арабский голос не найден, поэтому кнопки озвучки скрыты.</p>
+            <VoiceHelp />
+          </>
+        )}
       </div>
 
       <h2>Прогресс и данные</h2>

@@ -62,6 +62,14 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(await unreadable(page)).toEqual([]);
       });
     }
+    test('the Arabic voice card on Today is readable', async ({ page }) => {
+      await page.addInitScript(() => Object.defineProperty(window, 'speechSynthesis', {
+        configurable: true, value: { getVoices: () => [], addEventListener() {}, removeEventListener() {}, cancel() {}, speak() {} },
+      }));
+      await page.goto('/#/');
+      await expect(page.getByRole('heading', { name: 'Включите арабский голос' })).toBeVisible({ timeout: 5000 });
+      expect(await unreadable(page)).toEqual([]);
+    });
     test('timer text is readable (r0.9: every exercise is timed)', async ({ page }) => {
       await page.goto('/#/lesson/r0.9');
       await btn(page, 'К упражнениям').click();
