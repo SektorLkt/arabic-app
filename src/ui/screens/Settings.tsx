@@ -15,7 +15,7 @@ function NumberField({ label, value, min, max, onChange }: { label: string; valu
   return (
     <label class="field row between">
       <span style={{ margin: 0 }}>{label}</span>
-      <input class="input" style={{ width: 90 }} type="number" min={min} max={max} value={value}
+      <input class="input" style={{ width: '90px' }} type="number" min={min} max={max} value={value}
         onChange={(e) => {
           const v = Math.round(Number((e.target as HTMLInputElement).value));
           if (Number.isFinite(v)) onChange(Math.min(max, Math.max(min, v)));

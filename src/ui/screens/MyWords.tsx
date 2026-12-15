@@ -92,7 +92,7 @@ export function MyWords() {
   return (
     <main class="screen">
       <h1>Мои слова</h1>
-      <div class="row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+      <div class="row" style={{ flexWrap: 'wrap', gap: '8px', marginBottom: '12px' }}>
         {lists.map((l) => (
           <button type="button" class={`btn inline ${l.id === current?.id ? '' : 'secondary'}`} onClick={() => setListId(l.id)}>
             {l.name}{l.active ? '' : ' (выкл.)'}
@@ -124,7 +124,7 @@ export function MyWords() {
       {editing ? (
         <WordForm draft={editing} existing={words} onSave={saveWord} onCancel={() => setEditing(null)} />
       ) : (
-        <button type="button" class="btn" style={{ marginBottom: 12 }} onClick={() => setEditing(emptyDraft(current.id))}>Добавить слово</button>
+        <button type="button" class="btn" style={{ marginBottom: '12px' }} onClick={() => setEditing(emptyDraft(current.id))}>Добавить слово</button>
       )}
 
       {inList.length === 0 && !editing && (

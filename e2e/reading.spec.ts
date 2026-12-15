@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { btn, lesson } from './helpers';
 
 test.use({ viewport: { width: 360, height: 740 } });
 
@@ -47,4 +48,27 @@ test('examples sit on a tinted plate', async ({ page }) => {
   const [bg, card] = await plate.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el.closest('.card')!).backgroundColor]);
   expect(bg).not.toBe('rgba(0, 0, 0, 0)');
   expect(bg).not.toBe(card);
+});
+
+for (const [scheme, green] of [['light', 'rgb(15, 122, 99)'], ['dark', 'rgb(61, 190, 152)']] as const) {
+  test.describe(`${scheme} theme`, () => {
+    test.use({ colorScheme: scheme });
+    test('settings controls use the app green', async ({ page }) => {
+      await page.goto('/#/settings');
+      for (const sel of ['input[type=range]', 'input[type=checkbox]']) {
+        const input = page.locator(sel).first();
+        await expect(input).toBeVisible();
+        expect(await input.evaluate((el) => getComputedStyle(el).accentColor), sel).toBe(green);
+      }
+    });
+  });
+}
+
+test('report link has room above it', async ({ page }) => {
+  await page.goto('/#/lesson/r0.1');
+  for (let i = 0; i < lesson.cards.length - 1; i++) await btn(page, 'Дальше').click();
+  await btn(page, 'К упражнениям').click();
+  const options = (await page.locator('.options').first().boundingBox())!;
+  const report = (await btn(page, 'Сообщить об ошибке').boundingBox())!;
+  expect(report.y - (options.y + options.height)).toBeGreaterThanOrEqual(24);
 });

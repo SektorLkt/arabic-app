@@ -232,6 +232,9 @@ dialog { border: 1px solid var(--line); border-radius: var(--radius); background
 .timer { display: inline-flex; align-items: center; gap: 6px; }
 .timer .icon { color: var(--gold); }
 
+input[type=range], input[type=checkbox] { accent-color: var(--primary); }
+.report-row { margin-top: 28px; }
+
 /* Reading: lesson explanations and answer explanations */
 .rich { font-weight: 500; }
 /* Room for an inline Arabic word (1.5rem × the Arabic size setting), so a line with Arabic is as tall as one without. */

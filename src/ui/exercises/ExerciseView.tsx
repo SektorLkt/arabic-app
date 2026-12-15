@@ -32,7 +32,7 @@ export function ExerciseView({ item, lessonId, onAnswer, showHints }: {
   return (
     <div class="exercise">
       {body}
-      <div style={{ marginTop: 16 }}>
+      <div class="report-row">
         <ReportButton lessonId={lessonId} itemKey={item.key} snapshot={item} />
       </div>
       {result && <Feedback result={result} onNext={() => onAnswer(result.correct)} />}

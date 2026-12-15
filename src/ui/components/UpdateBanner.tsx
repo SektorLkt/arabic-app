@@ -10,7 +10,7 @@ export function UpdateBanner() {
   }, []);
   if (!apply) return null;
   return (
-    <div class="banner row between" role="status" style={{ margin: 12 }}>
+    <div class="banner row between" role="status" style={{ margin: '12px' }}>
       <span>Доступна новая версия</span>
       <button type="button" class="btn inline" onClick={apply}>Обновить</button>
     </div>
