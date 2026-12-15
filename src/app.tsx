@@ -3,6 +3,7 @@ import { useRoute } from './ui/router';
 import { TabBar } from './ui/components/TabBar';
 import { UpdateBanner } from './ui/components/UpdateBanner';
 import { Today } from './ui/screens/Today';
+import type { Track } from './content/schema';
 import { Path } from './ui/screens/Path';
 import { Review } from './ui/screens/Review';
 import { MyWords } from './ui/screens/MyWords';
@@ -18,7 +19,7 @@ function Shell() {
   const focused = route.name === 'lesson' || route.name === 'test';
   let screen;
   switch (route.name) {
-    case 'path': screen = <Path />; break;
+    case 'path': screen = <Path key={route.params.track ?? ''} initialTrack={route.params.track as Track | undefined} />; break;
     case 'lesson': screen = <LessonPlayer key={route.params.id} id={route.params.id} />; break;
     case 'test': screen = <SectionTest key={route.params.sectionId} sectionId={route.params.sectionId} />; break;
     case 'review': screen = <Review />; break;

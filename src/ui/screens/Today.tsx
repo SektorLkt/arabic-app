@@ -9,6 +9,8 @@ import { go } from '../router';
 import { useAsync } from '../useAsync';
 import { ProgressBar } from '../components/ProgressBar';
 import { Icon } from '../components/Icon';
+import { ruDays } from '../../lib/plural';
+import { lessonPreview } from '../../lib/preview';
 
 async function load() {
   const now = new Date();
@@ -34,17 +36,15 @@ export function Today() {
   const { data } = useAsync(load, [version]);
   const goal = data ? (data.remaining > 0 ? data.dailyLessons : 0) : 0;
   const doneLessons = data ? Math.min(data.today.lessons, data.dailyLessons) : 0;
-  const preview = data?.next ? data.next.words.slice(0, 4).map((id) => wordsById.get(id)?.ar).filter((ar): ar is string => !!ar) : [];
+  const preview = data?.next ? lessonPreview(data.next, wordsById) : [];
   return (
     <main class="screen">
       <div class="today-head">
         <h1>Сегодня</h1>
-        {data && <span class="chip streak" data-testid="streak"><Icon name="flame" size={20} />{data.streak}</span>}
+        {data && <span class="chip streak" data-testid="streak"><Icon name="flame" size={20} />{ruDays(data.streak)}</span>}
       </div>
       {!data ? <p class="muted">Загрузка…</p> : (
         <>
-          <p class="muted small today-sub">дней подряд</p>
-
           <section class="card">
             <div class="row between goal-line">
               <span>Цель дня</span>
@@ -75,7 +75,7 @@ export function Today() {
               <span class="tile-title">{data.due > 0 ? `Повторить: ${data.due}` : 'Повторений на сегодня нет'}</span>
               {data.newCustom > 0 && <span class="muted small">Новых карточек своих слов: {data.newCustom}</span>}
             </button>
-            <button type="button" class="card tap tile-card blue" onClick={() => go('/path')}>
+            <button type="button" class="card tap tile-card blue" onClick={() => go('/path/quran')}>
               <span class="icon-tile blue"><Icon name="books" /></span>
               <span class="tile-title">Коран</span>
               <span class="muted small">суры и частые слова</span>

@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { render, screen, waitFor } from '@testing-library/preact';
 import { App } from '../src/app';
+import { parseHash } from '../src/ui/router';
 import { SpeakButton } from '../src/ui/components/SpeakButton';
 import { AppContext, type AppState } from '../src/ui/state';
 import { DEFAULT_SETTINGS } from '../src/lib/repo';
@@ -41,4 +42,9 @@ test('tab bar shows a drawn icon for each of the five tabs', async () => {
 test('speak button shows a drawn speaker', () => {
   render(<AppContext.Provider value={state()}><SpeakButton text="مَرْحَبًا" /></AppContext.Provider>);
   expect(screen.getByTestId('speak').querySelector('svg.icon')).toBeTruthy();
+});
+
+test('router: Path can open on a given track', () => {
+  expect(parseHash('#/path/quran')).toEqual({ name: 'path', params: { track: 'quran' } });
+  expect(parseHash('#/path')).toEqual({ name: 'path', params: {} });
 });

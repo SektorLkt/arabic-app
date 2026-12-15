@@ -254,10 +254,9 @@ input[type=range], input[type=checkbox] { accent-color: var(--primary); }
 .example-ru { font-weight: 700; color: var(--ink); }
 
 /* Today */
-.today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.today-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .today-head h1 { margin-bottom: 0; }
-.today-head .streak { font-size: 1.1rem; padding: 6px 14px; border-color: var(--clay-line); box-shadow: 0 4px 0 var(--clay-line); }
-.today-sub { margin: 4px 0 18px; font-weight: 700; }
+.today-head .streak { font-size: 1rem; padding: 6px 14px; white-space: nowrap; border-color: var(--clay-line); box-shadow: 0 4px 0 var(--clay-line); }
 .goal-line { font-weight: 800; margin-bottom: 10px; }
 .goal-sub { margin-top: 8px; font-weight: 700; }
 .card.hero { background: var(--primary); color: var(--primary-ink); border: 0; border-radius: 26px; box-shadow: 0 7px 0 var(--primary-dark); padding: 20px; margin-bottom: 22px; }

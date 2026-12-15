@@ -124,11 +124,19 @@ test('settings change the font scale of Arabic text', async () => {
   await waitFor(() => expect(document.documentElement.style.getPropertyValue('--ar-scale')).toBe('1.4'));
 });
 
-test('today: the streak is a flame icon with the number', async () => {
+test('today: the streak chip says how many days in a row', async () => {
   wrap(<Today />);
   const streak = await screen.findByTestId('streak');
   expect(streak.querySelector('svg.icon')).toBeTruthy();
-  expect(streak.textContent).toBe('0');
+  expect(streak.textContent).toBe('0 дней подряд');
+  expect(screen.queryByText('дней подряд')).toBeNull();
+});
+
+test('today: the Quran tile opens the Quran tab', async () => {
+  location.hash = '#/';
+  wrap(<Today />);
+  fireEvent.click(await screen.findByRole('button', { name: /Коран/ }));
+  expect(location.hash).toBe('#/path/quran');
 });
 
 test('today: the daily goal shows lessons done and a progress bar', async () => {

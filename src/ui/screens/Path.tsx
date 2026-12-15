@@ -10,10 +10,10 @@ import { Icon } from '../components/Icon';
 
 const TRACKS: [Track, string][] = [['reading', 'Чтение'], ['main', 'Основной'], ['quran', 'Коран']];
 
-export function Path() {
+export function Path({ initialTrack }: { initialTrack?: Track }) {
   const { version } = useApp();
   const { data } = useAsync(() => Promise.all([getLessonProgress(), getTestProgress()]), [version]);
-  const [track, setTrack] = useState<Track | null>(null);
+  const [track, setTrack] = useState<Track | null>(initialTrack ?? null);
   const lessons = data?.[0] ?? {};
   const tests = data?.[1] ?? {};
   const current: Track = track ?? (nextLesson(course, lessons, tests) ? (course.sections.find((s) => s.lessons.includes(nextLesson(course, lessons, tests)!))?.track ?? 'reading') : 'reading');

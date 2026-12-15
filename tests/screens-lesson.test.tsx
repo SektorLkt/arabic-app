@@ -164,3 +164,8 @@ test('lesson card: examples are a plate with Arabic and the translation', async 
   expect(ru.className).toBe('example-ru');
   expect(ru.closest('.examples .example')).toBeTruthy();
 });
+
+test('Path opens on the tab it is given', async () => {
+  wrap(<Path initialTrack="quran" />);
+  expect((await screen.findByRole('tab', { name: 'Коран' })).getAttribute('aria-selected')).toBe('true');
+});
