@@ -32,7 +32,7 @@ test('reading: lessons 3–7 have a typed exercise that checks harakat', () => {
 const section = (id: string) => course.sections.find((s) => s.id === id);
 const kinds = (id: string) => section(id)!.lessons.flatMap((l) => l.exercises.map((e) => e.kind));
 
-test.each(['s1', 's2'])('main %s: 5 lessons of 5–8 words, at least 1 dialogue and 2 speaking exercises', (id) => {
+test.each(['s1', 's2', 's6'])('main %s: 5 lessons of 5–8 words, at least 1 dialogue and 2 speaking exercises', (id) => {
   const s = section(id);
   expect(s?.track).toBe('main');
   expect(s!.lessons).toHaveLength(5);
@@ -58,6 +58,7 @@ test.each([
   ['s3', ['definite', 'adjective', 'agreement-gender', 'agreement-definite']],
   ['s4', ['prepositions', 'genitive']],
   ['s5', ['idafa', 'suffix-1-2', 'suffix-3', 'indi']],
+  ['s6', ['past-3sg', 'root', 'past-1-2sg', 'object', 'past-plural', 'past-negation', 'question-madha']],
 ])('main %s: 5 lessons of 5–8 words that explain its rules', (id, rules) => {
   const s = section(id as string);
   expect(s?.track).toBe('main');
@@ -67,6 +68,32 @@ test.each([
     expect(l.words.length, l.id).toBeLessThanOrEqual(8);
   }
   for (const r of rules as string[]) expect(introduced(id as string), r).toContain(r);
+});
+
+/** Every string inside a JSON-like value. */
+const strings = (x: unknown): string[] =>
+  typeof x === 'string' ? [x] : Array.isArray(x) ? x.flatMap(strings) : x && typeof x === 'object' ? Object.values(x).flatMap(strings) : [];
+
+test('content: no word mixes Arabic with Latin or Cyrillic letters', () => {
+  const mixed = course.sections.flatMap((s) => strings(s))
+    .flatMap((t) => t.split(/[\s«»().,!?:;،؛؟"\-—]+/))
+    .filter((w) => /[\u0600-\u06FF]/.test(w) && /[A-Za-zА-Яа-яЁё]/.test(w));
+  expect(mixed).toEqual([]);
+});
+
+test('content: Arabic word fields (ar, root) hold no Latin or Cyrillic letters', () => {
+  const bad = course.sections.flatMap((s) => s.vocab)
+    .filter((w) => /[A-Za-zА-Яа-яЁё]/.test(`${w.ar} ${w.root ?? ''}`))
+    .map((w) => w.id);
+  expect(bad).toEqual([]);
+});
+
+test('main verbs: the note gives the present tense', () => {
+  const verb = /^[\u0621-\u064A]\u064E[\u0621-\u064A][\u064E\u0650][\u0621-\u064A]\u064E$/;
+  const missing = track('main').flatMap((s) => s.vocab)
+    .filter((w) => verb.test(w.ar) && !/^наст\. вр\.: ي/.test(w.note ?? ''))
+    .map((w) => w.id);
+  expect(missing).toEqual([]);
 });
 
 test('main track: at least 120 words', () => {
