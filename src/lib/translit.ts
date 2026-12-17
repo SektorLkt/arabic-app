@@ -8,6 +8,9 @@ const FATHA = '\u064E', DAMMA = '\u064F', KASRA = '\u0650', SUKUN = '\u0652', SH
 const FATHATAN = '\u064B', DAMMATAN = '\u064C', KASRATAN = '\u064D', DAGGER = '\u0670';
 const MARKS = new Set([FATHA, DAMMA, KASRA, SUKUN, SHADDA, FATHATAN, DAMMATAN, KASRATAN, DAGGER]);
 const ALIF = 'ا', WASLA = 'ٱ', MAQSURA = 'ى', MADDA = 'آ', LAM = 'ل', HA = 'ه', WAW = 'و', YA = 'ي', TA_M = 'ة';
+const FA = 'ف';
+/** Nouns that open with a wasl alif, by their first two letters after it: اسم ابن امرؤ اثن. */
+const WASL_NOUNS = new Set(['سم', 'بن', 'مر', 'ثن']);
 const HAMZAS = new Set(['أ', 'إ', 'ؤ', 'ئ', 'ء']);
 const PUNCT: Record<string, string> = { '؟': '?', '?': '?', '،': ',', ',': ',' };
 
@@ -176,10 +179,19 @@ function readWord(us: Unit[], tajwid = false): Word {
   // لِ + the article, whose alif is not written: لِلْمُتَّقِينَ «лиль-муттак̣иина», لِلنَّاسِ «лин-нааси».
   if (n > 3 && us[0].ch === LAM && vowelOf(us[0]) === 'и' && isLam(us[1]) && (vowelOf(us[1]) === '' || us[1].marks.has(SHADDA)))
     return { kind: 'plain', text: 'ли' + articleCore(us, 1, tajwid) };
-  // Any other word that starts with a bare alif: alif al-wasl.
+  // A proclitic before a wasl alif: the alif is silent, the proclitic's vowel carries the word (بِاسْمِ «бисми»).
+  // A shadda after the alif only for و and ف: كَافَّةً has a long «аа».
+  const after = us[2];
+  if (n > 2 && PROCLITICS.has(us[0].ch) && vowelOf(us[0]) !== '' && isBareAlif(us[1]) && after
+    && (after.marks.has(SUKUN) || (after.marks.has(SHADDA) && (us[0].ch === WAW || us[0].ch === FA))))
+    return { kind: 'plain', text: readLetters(us.slice(0, 1), 0) + readLetters(us, 2, tajwid) };
+  // Any other word that starts with a bare alif: alif al-wasl. Starting on it, a verb whose third letter has
+  // damma opens with «у» (اعْبُدُوا «уʻбудуу»); other verbs and the nouns اسم ابن امرؤ اثن open with «и».
   if (n > 1 && isBareAlif(us[0])) {
     const core = readLetters(us, 1, tajwid);
-    return { kind: 'wasl', core, atStart: 'и' + core };
+    const third = us[1].marks.has(SHADDA) ? us[1] : us[2];
+    const noun = WASL_NOUNS.has(us[1].ch + (us[2]?.ch ?? ''));
+    return { kind: 'wasl', core, atStart: (third?.marks.has(DAMMA) && !noun ? 'у' : 'и') + core };
   }
   return { kind: 'plain', text: readLetters(us, 0, tajwid) };
 }
