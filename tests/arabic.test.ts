@@ -74,3 +74,8 @@ test('plainAr removes highlight brackets', () => {
   expect(plainAr('مِنْ [بَ]عْدِ')).toBe('مِنْ بَعْدِ');
   expect(plainAr('بَعْدِ')).toBe('بَعْدِ');
 });
+
+test('a madda sign counts as a vowel mark (Quran letters like الٓمٓ)', () => {
+  expect(tokensWithoutHarakat('الٓمٓ')).toEqual([]);
+  expect(tokensWithoutHarakat('الم')).toEqual(['الم']);
+});

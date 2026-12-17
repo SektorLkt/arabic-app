@@ -1,7 +1,8 @@
 /** Arabic text utilities: normalization for answer checking, harakat, Quran tokens. */
 
 const HARAKAT_RE = /[ً-ٰٟۖ-ۭ]/g;
-const HAS_HARAKA_RE = /[ً-ْ]/;
+/** A vowel sign: harakat, tanwin, sukun, shadda, or the madda sign of Quran letters (الٓمٓ). */
+const HAS_HARAKA_RE = /[\u064B-\u0653]/;
 const ARABIC_LETTER_RE = /[ء-يٱ-ۓ]/;
 const QURAN_MARK_ONLY_RE = /^[ۖ-ۭ]+$/;
 const PUNCT_RE = /[؟،؛.!?,:"«»()\-]/g;
