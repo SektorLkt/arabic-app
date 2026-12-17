@@ -146,3 +146,30 @@ test('content: ra, the lam of Allah and qalqala answers match the classifier', (
     .map(({ where, ex }) => `${where}: ${ex.ar} — ${ex.options[ex.answer]}, по правилам ${judge(ex)}`);
   expect(bad).toEqual([]);
 });
+
+// The pronoun ha between two voweled letters is read long in Hafs (إِنَّهُۥ كَانَ «иннаһуу каана»); the reading
+// generator does not mark it, so items it checks must not hold that place. The ha of the name Allah is not a pronoun.
+function silaPlaces(ar: string): string[] {
+  const ws = plainAr(ar).split(/\s+/);
+  return ws.slice(0, -1).flatMap((w, i) => {
+    const m = w.match(/([\u064E\u064F\u0650])[\u0651]?ه[\u064F\u0650]$/u) ?? w.match(/[\u0651]([\u064E\u064F\u0650])ه[\u064F\u0650]$/u);
+    if (!m || /^[وفب]?(ال|ل)?لَّه/u.test(w.replace(/^[\u0627]/u, 'ا')) || /للَّه|لِلَّه|اللَّه/u.test(w)) return [];
+    const next = ws[i + 1];
+    if (/^ا[^\u064E\u064F\u0650]/u.test(next) || next[1] === '\u0652') return [];
+    return [`${w} ${next}`];
+  });
+}
+
+test('silaPlaces finds the pronoun ha between voweled letters', () => {
+  expect(silaPlaces('إِنَّهُ كَانَ تَوَّابًا')).toEqual(['إِنَّهُ كَانَ']);
+  expect(silaPlaces('اسْمُهُ أَحْمَدُ')).toEqual(['اسْمُهُ أَحْمَدُ']);
+  expect(silaPlaces('قُلْ هُوَ اللَّهُ أَحَدٌ')).toEqual([]);
+  expect(silaPlaces('فِيهِ هُدًى')).toEqual([]);
+  expect(silaPlaces('مِنْهُ الْكِتَابُ')).toEqual([]);
+});
+
+test('content: «Как читается?» items avoid the sila of the pronoun ha', () => {
+  const bad = choices.filter(({ ex }) => ex.prompt.startsWith('Как читается') && silaPlaces(ex.ar!).length)
+    .map(({ where, ex }) => `${where}: ${silaPlaces(ex.ar!).join(', ')}`);
+  expect(bad).toEqual([]);
+});
