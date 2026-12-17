@@ -1,0 +1,87 @@
+import { course } from '../src/content/index';
+import type { Exercise } from '../src/content/schema';
+import { plainAr } from '../src/lib/arabic';
+import { readingOf } from '../src/lib/translit';
+import { MIM_RULES, NUN_RULES, maddCount, mimRule, nunRule, spotWords } from './tajwid-rules';
+
+test.each([
+  ['مَ[نْ آ]مَنَ', 'изхар'],
+  ['مَ[نْ يَ]قُولُ', 'идгам с гунной'],
+  ['مِ[نْ رَ]بِّهِمْ', 'идгам без гунны'],
+  ['مِ[نْ بَ]عْدِ', 'икляб'],
+  ['مِ[نْ قَ]بْلِكَ', 'ихфа'],
+  ['دُ[نْيَ]ا', 'изхар'],
+  ['عَذَا[بٌ أَ]لِيمٌ', 'изхар'],
+  ['هُ[دًى لِ]لْمُتَّقِينَ', 'идгам без гунны'],
+  ['غَفُو[رٌ رَ]حِيمٌ', 'идгам без гунны'],
+])('nunRule: %s → %s', (ar, want) => expect(nunRule(ar)).toBe(want));
+
+test.each([
+  ['لَكُ[مْ مَ]ا', 'идгам шафави'],
+  ['يَعْتَصِ[مْ بِ]اللَّهِ', 'ихфа шафави'],
+  ['عَلَيْهِ[مْ وَ]لَا', 'изхар шафави'],
+])('mimRule: %s → %s', (ar, want) => expect(mimRule(ar)).toBe(want));
+
+test.each([
+  ['[قَا]لَ', '2'],
+  ['[جَا]ءَ', '4–5'],
+  ['[بِمَا أُ]نْزِلَ', '4–5'],
+  ['[الضَّالِّ]ينَ', '6'],
+  ['[يَقُو]لُ', '2'],
+])('maddCount: %s → %s', (ar, want) => expect(maddCount(ar)).toBe(want));
+
+test('helpers return null when the highlight holds no such case', () => {
+  expect(nunRule('[قَا]لَ')).toBeNull();
+  expect(mimRule('مِ[نْ بَ]عْدِ')).toBeNull();
+  expect(maddCount('مِ[نْ بَ]عْدِ')).toBeNull();
+});
+
+test('spotWords finds the words with a rule', () => {
+  expect(spotWords('مِنْ بَعْدِ مَا جَاءَهُمْ', 'икляб')).toEqual([0]);
+  expect(spotWords('وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ', 'идгам без гунны')).toEqual([1]);
+  expect(spotWords('وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ', 'изхар')).toEqual([3]);
+  expect(spotWords('قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ', 'кальаля')).toEqual([]);
+  expect(spotWords('لَمْ يَلِدْ وَلَمْ يُولَدْ', 'кальаля')).toEqual([1, 3]);
+  expect(spotWords('إِنَّ الَّذِينَ', 'гунна')).toEqual([0]);
+  expect(spotWords('مِنْ بَعْدِ', 'мадд')).toBeNull();
+});
+
+// ---- Cross-checks over the real course: every computable answer is recomputed. ----
+const items = course.sections.filter((s) => s.track === 'tajwid')
+  .flatMap((s) => s.lessons.flatMap((l) => l.exercises.map((ex, i) => ({ where: `${l.id} #${i + 1}`, ex }))));
+type Choice = Extract<Exercise, { kind: 'choice' }>;
+const choices = items.filter((it): it is { where: string; ex: Choice } => it.ex.kind === 'choice' && !!it.ex.ar);
+const ruleOf = (ar: string, answer: string) =>
+  (NUN_RULES as readonly string[]).includes(answer) ? nunRule(ar) : (MIM_RULES as readonly string[]).includes(answer) ? mimRule(ar) : answer;
+
+test('content: «Какое правило в выделенном месте?» answers match the classifier', () => {
+  const bad = choices.filter(({ ex }) => ex.prompt === 'Какое правило в выделенном месте?')
+    .filter(({ ex }) => ruleOf(ex.ar!, ex.options[ex.answer]) !== ex.options[ex.answer])
+    .map(({ where, ex }) => `${where}: ${ex.ar} — ${ex.options[ex.answer]}, по правилам ${ruleOf(ex.ar!, ex.options[ex.answer])}`);
+  expect(bad).toEqual([]);
+});
+
+test('content: «Сколько счётов тянуть?» answers match the classifier (not at a stop)', () => {
+  const bad = choices.filter(({ ex }) => ex.prompt.startsWith('Сколько счётов тянуть') && !/остановк/.test(ex.prompt))
+    .filter(({ ex }) => maddCount(ex.ar!) !== ex.options[ex.answer])
+    .map(({ where, ex }) => `${where}: ${ex.ar} — ${ex.options[ex.answer]}, по правилам ${maddCount(ex.ar!)}`);
+  expect(bad).toEqual([]);
+});
+
+test('content: «Нажмите все слова, где …» answers match the classifier', () => {
+  const bad = items.flatMap(({ where, ex }) => {
+    if (ex.kind !== 'spot') return [];
+    const rule = ex.prompt.match(/^Нажмите все слова, где (.+?)\.?$/)?.[1];
+    const want = rule ? spotWords(ex.ar, rule) : null;
+    return want && JSON.stringify(want) !== JSON.stringify([...ex.answer].sort((a, b) => a - b))
+      ? [`${where}: ${rule} — ${ex.answer}, по правилам ${want}`] : [];
+  });
+  expect(bad).toEqual([]);
+});
+
+test('content: «Как читается?» answers match the tajwid reading', () => {
+  const bad = choices.filter(({ ex }) => ex.prompt.startsWith('Как читается') && /[\u0400-\u04FF]/.test(ex.options[ex.answer]))
+    .filter(({ ex }) => readingOf(plainAr(ex.ar!), { tajwid: true, pause: /остановк/.test(ex.prompt) }) !== ex.options[ex.answer])
+    .map(({ where, ex }) => `${where}: ${ex.ar} — ${ex.options[ex.answer]}, генератор: ${readingOf(plainAr(ex.ar!), { tajwid: true, pause: /остановк/.test(ex.prompt) })}`);
+  expect(bad).toEqual([]);
+});

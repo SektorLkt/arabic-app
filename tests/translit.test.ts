@@ -31,3 +31,27 @@ test('every course word gets a clean reading', () => {
     .map((w) => `${w.id} ${w.ar} → ${readingOf(w.ar)}`);
   expect(bad).toEqual([]);
 });
+
+test.each([
+  ['مَنْ يَقُولُ', 'май-йак̣уулу'],
+  ['غَفُورٌ رَحِيمٌ', 'г̣афуурур-рах̣иимун'],
+  ['هُدًى لِلْمُتَّقِينَ', 'һудал-лиль-муттак̣иина'],
+  ['مِنْ بَعْدِ', 'мим-баʻди'],
+  ['سَمِيعٌ بَصِيرٌ', 'самииʻум-бас̣иирун'],
+  ['أَنْبِئْهُمْ', 'амбиʼһум'],
+  ['دُنْيَا', 'дунйаа'],
+  ['مَنْ آمَنَ', 'ман аамана'],
+])('tajwid: %s → %s', (ar, want) => expect(readingOf(ar, { tajwid: true })).toBe(want));
+
+test.each([
+  ['لِلْمُتَّقِينَ', 'лиль-муттак̣иина'],
+  ['لِلنَّاسِ', 'лин-нааси'],
+])('li + article: %s → %s', (ar, want) => {
+  expect(readingOf(ar)).toBe(want);
+  expect(readingOf(ar, { tajwid: true })).toBe(want);
+});
+
+test('without tajwid the nun stays a nun', () => {
+  expect(readingOf('مَنْ يَقُولُ')).toBe('ман йак̣уулу');
+  expect(readingOf('مِنْ بَعْدِ')).toBe('мин баʻди');
+});

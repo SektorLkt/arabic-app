@@ -52,8 +52,12 @@ function vowelOf(u: Unit): string {
 const hasVowel = (u: Unit) => vowelOf(u) !== '' || u.marks.has(SHADDA);
 const double = (t: string) => (t === 'дж' ? 'ддж' : t + t);
 
-/** Reads letters from `from` on. Index 0 of the word is its start (no ʼ for hamza there). */
-function readLetters(us: Unit[], from: number): string {
+const NUN = 'ن', BA = 'ب';
+/** Nun with no vowel of its own (sukun written or not). */
+const isNunSakin = (u?: Unit) => !!u && u.ch === NUN && vowelOf(u) === '' && !u.marks.has(SHADDA);
+
+/** Reads letters from `from` on. Index 0 of the word is its start (no ʼ for hamza there). With `tajwid`, نْب reads «мб». */
+function readLetters(us: Unit[], from: number, tajwid = false): string {
   let out = '';
   let prev = ''; // short vowel of the previous letter: а, и, у or ''
   let prevTanwinA = false;
@@ -82,6 +86,8 @@ function readLetters(us: Unit[], from: number): string {
     } else if ((u.ch === WAW || u.ch === YA) && !hasVowel(u) && prev === (u.ch === WAW ? 'у' : 'и')) {
       piece = u.ch === WAW ? 'у' : 'и';
       madd = true;
+    } else if (tajwid && isNunSakin(u) && us[i + 1]?.ch === BA) {
+      piece = 'м';
     } else if (LETTERS[u.ch]) {
       const t = LETTERS[u.ch];
       piece = (u.marks.has(SHADDA) ? double(t) : t) + v;
@@ -135,7 +141,19 @@ function allahVowel(u: Unit): string {
   return vowelOf(u).replace('аа', 'а');
 }
 
-function readWord(us: Unit[]): Word {
+/** The article after a proclitic, as one reading: «ль-» before a moon letter, the doubled sun letter, «л-» on a shadda lam. `at` is the article's lam. */
+function articleCore(us: Unit[], at: number, tajwid: boolean): string {
+  const lam = us[at];
+  const strip = (u: Unit): Unit => ({ ch: u.ch, marks: new Set([...u.marks].filter((m) => m !== SHADDA)) });
+  const blank: Unit = { ch: '', marks: new Set() };
+  if (lam.marks.has(SHADDA)) return 'л-' + readLetters([blank, strip(lam), ...us.slice(at + 1)], 1, tajwid);
+  const first = us[at + 1];
+  if (first.marks.has(SHADDA) && LETTERS[first.ch])
+    return LETTERS[first.ch] + '-' + readLetters([blank, strip(first), ...us.slice(at + 2)], 1, tajwid);
+  return 'ль-' + readLetters([blank, ...us.slice(at + 1)], 1, tajwid);
+}
+
+function readWord(us: Unit[], tajwid = false): Word {
   const n = us.length;
   // The name of Allah: (proclitic)ا ل لّ ه, or لِ لّ ه.
   if (n === 4 && isBareAlif(us[0]) && isLam(us[1]) && isShaddaLam(us[2]) && us[3].ch === HA) {
@@ -151,30 +169,32 @@ function readWord(us: Unit[]): Word {
   // The article, possibly after a proclitic written in the same word.
   const pro = n > 3 && PROCLITICS.has(us[0].ch) && vowelOf(us[0]) !== '' && isBareAlif(us[1]) && isLam(us[2]) ? 1 : 0;
   if (n > 2 + pro && isBareAlif(us[pro]) && isLam(us[pro + 1])) {
-    const lam = us[pro + 1];
-    let core: string;
-    if (lam.marks.has(SHADDA)) {
-      const rest = us.slice(pro + 1).map((u, i) => (i === 0 ? { ch: u.ch, marks: new Set([...u.marks].filter((m) => m !== SHADDA)) } : u));
-      core = 'л-' + readLetters([{ ch: '', marks: new Set() }, ...rest], 1);
-    } else {
-      const first = us[pro + 2];
-      if (first.marks.has(SHADDA) && LETTERS[first.ch]) {
-        const rest = us.slice(pro + 2).map((u, i) => (i === 0 ? { ch: u.ch, marks: new Set([...u.marks].filter((m) => m !== SHADDA)) } : u));
-        core = LETTERS[first.ch] + '-' + readLetters([{ ch: '', marks: new Set() }, ...rest], 1);
-      } else {
-        core = 'ль-' + readLetters([{ ch: '', marks: new Set() }, ...us.slice(pro + 2)], 1);
-      }
-    }
+    const core = articleCore(us, pro + 1, tajwid);
     if (pro) return { kind: 'plain', text: readLetters(us.slice(0, 1), 0) + core };
     return { kind: 'wasl', core, atStart: 'а' + core };
   }
+  // لِ + the article, whose alif is not written: لِلْمُتَّقِينَ «лиль-муттак̣иина», لِلنَّاسِ «лин-нааси».
+  if (n > 3 && us[0].ch === LAM && vowelOf(us[0]) === 'и' && isLam(us[1]) && (vowelOf(us[1]) === '' || us[1].marks.has(SHADDA)))
+    return { kind: 'plain', text: 'ли' + articleCore(us, 1, tajwid) };
   // Any other word that starts with a bare alif: alif al-wasl.
   if (n > 1 && isBareAlif(us[0])) {
-    const core = readLetters(us, 1);
+    const core = readLetters(us, 1, tajwid);
     return { kind: 'wasl', core, atStart: 'и' + core };
   }
-  return { kind: 'plain', text: readLetters(us, 0) };
+  return { kind: 'plain', text: readLetters(us, 0, tajwid) };
 }
+
+const TANWINS = [FATHATAN, DAMMATAN, KASRATAN];
+/** The word ends in nun sakin or tanwin (also tanwin fath before a written alif or alif maqsura). */
+function endsInNasal(us: Unit[]): boolean {
+  const last = us[us.length - 1];
+  if (!last) return false;
+  if (isNunSakin(last) || TANWINS.some((m) => last.marks.has(m))) return true;
+  return (last.ch === ALIF || last.ch === MAQSURA) && us.length > 1 && us[us.length - 2].marks.has(FATHATAN);
+}
+
+/** Letters that take in a word-final nun sakin or tanwin (idgham), and the letter that turns it into «м» (iqlab). */
+const IDGHAM = new Set(['ي', 'ن', 'م', 'و', 'ل', 'ر']);
 
 function joinWasl(prev: string, core: string, allah: boolean): string {
   if (/(аа|ии|уу)$/.test(prev)) {
@@ -185,9 +205,14 @@ function joinWasl(prev: string, core: string, allah: boolean): string {
   return `${prev === 'мин' ? 'мина' : prev + 'и'}-${core}`;
 }
 
-export function readingOf(ar: string, opts: { pause?: boolean } = {}): string {
+/**
+ * Reading of `ar`. `pause`: the last word is read at a stop. `tajwid`: a word-final nun sakin or tanwin
+ * merges into a following ي ن م و ل ر («май-йак̣уулу») and becomes «м» before ب («мим-баʻди»), also inside a word.
+ */
+export function readingOf(ar: string, opts: { pause?: boolean; tajwid?: boolean } = {}): string {
   const words = ar.trim().split(/\s+/).filter(Boolean);
   const out: string[] = [];
+  let nasal = false; // the previous word ends in nun sakin or tanwin, with no punctuation after it
   words.forEach((raw, idx) => {
     let us = units(raw);
     let tail = '';
@@ -195,8 +220,12 @@ export function readingOf(ar: string, opts: { pause?: boolean } = {}): string {
     const bare = us.map((u) => u.ch + [...u.marks].join('')).join('');
     const special = SPECIAL[raw.replace(/[؟?،,]+$/, '')] ?? SPECIAL[bare];
     if (opts.pause && idx === words.length - 1 && !special) us = pauseUnits(us);
-    const w: Word = special ? { kind: 'plain', text: special } : readWord(us);
-    if (w.kind === 'plain') out.push(w.text + tail);
+    const w: Word = special ? { kind: 'plain', text: special } : readWord(us, !!opts.tajwid);
+    const first = us[0]?.ch ?? '';
+    const merge = opts.tajwid && nasal && w.kind === 'plain' && (IDGHAM.has(first) || first === BA) && out[out.length - 1].endsWith('н');
+    nasal = !special && tail === '' && endsInNasal(us);
+    if (merge) out[out.length - 1] = out[out.length - 1].slice(0, -1) + (first === BA ? 'м' : LETTERS[first]) + '-' + w.text + tail;
+    else if (w.kind === 'plain') out.push(w.text + tail);
     else if (out.length === 0) out.push(w.atStart + tail);
     else out[out.length - 1] = joinWasl(out[out.length - 1], w.core, !!w.allah) + tail;
   });
