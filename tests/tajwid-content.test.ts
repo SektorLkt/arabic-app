@@ -30,6 +30,7 @@ test.each([
   ['[يَقُو]لُ', '2'],
   ['[آ]مَنُوا', '2'],
   ['قَا[لُوا إِ]نَّا', '4–5'],
+  ['نَصْرُ [اللَّهِ]', '2'],
 ])('maddCount: %s → %s', (ar, want) => expect(maddCount(ar)).toBe(want));
 
 test('helpers return null when the highlight holds no such case', () => {
@@ -48,6 +49,10 @@ test('spotWords finds the words with a rule', () => {
   expect(spotWords('لَمْ يَلِدْ وَلَمْ يُولَدْ', 'кальаля')).toEqual([1, 3]);
   expect(spotWords('إِنَّ الَّذِينَ', 'гунна')).toEqual([0]);
   expect(spotWords('مِنْ بَعْدِ', 'мадд')).toBeNull();
+  expect(spotWords('إِيَّاكَ نَعْبُدُ وَإِيَّاكَ', 'мадд на 2 счёта')).toEqual([0, 2]);
+  expect(spotWords('إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ', 'мадд на 4–5 счётов')).toEqual([1]);
+  expect(spotWords('إِذَا جَاءَ نَصْرُ اللَّهِ وَالْفَتْحُ', 'мадд на 2 счёта')).toEqual([0, 3]);
+  expect(spotWords('فَإِذَا جَاءَتِ الصَّاخَّةُ', 'мадд на 6 счётов')).toEqual([2]);
 });
 
 // ---- Cross-checks over the real course: every computable answer is recomputed. ----

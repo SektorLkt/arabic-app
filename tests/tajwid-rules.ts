@@ -92,29 +92,36 @@ function firstIn<T>(ar: string, at: (us: U[], i: number) => T | null): T | null 
 export const nunRule = (ar: string) => firstIn(ar, nunAt);
 export const mimRule = (ar: string) => firstIn(ar, mimAt);
 
-/** Count of the first madd in the highlight: 2, 4–5 (hamza after it, in the word or the next word) or 6 (sukun or shadda after it). */
-export function maddCount(ar: string): '2' | '4–5' | '6' | null {
-  return firstIn(ar, (us, i) => {
-    const u = us[i];
-    const prev = us[i - 1];
-    let madd = false;
-    if (has(u, DAGGER)) madd = true;
-    else if (prev && prev.word === u.word && vowelless(u) && !silentAt(us, i)) {
-      if ((u.ch === 'ا' || u.ch === 'ى') && has(prev, FATHA)) madd = true;
-      if (u.ch === 'و' && has(prev, DAMMA)) madd = true;
-      if (u.ch === 'ي' && has(prev, KASRA)) madd = true;
-    }
-    if (u.ch === 'آ') madd = true;
-    if (!madd) return null;
-    const j = next(us, i);
-    if (j < 0) return '2';
-    const n = us[j];
-    if (isWasl(us, j)) return null;
-    if (HAMZA.has(n.ch)) return '4–5';
-    if (n.word === u.word && (has(n, SHADDA) || has(n, SUKUN))) return '6';
-    return '2';
-  });
+type Count = '2' | '4–5' | '6';
+
+/** Count of the madd carried by the letter at i, or null if there is none (or it is dropped before a wasl alif). */
+function maddAt(us: U[], i: number): Count | null {
+  const u = us[i];
+  const prev = us[i - 1];
+  let madd = false;
+  if (has(u, DAGGER) || u.ch === 'آ') madd = true;
+  else if (prev && prev.word === u.word && vowelless(u) && !silentAt(us, i)) {
+    if ((u.ch === 'ا' || u.ch === 'ى') && has(prev, FATHA)) madd = true;
+    if (u.ch === 'و' && has(prev, DAMMA)) madd = true;
+    if (u.ch === 'ي' && has(prev, KASRA)) madd = true;
+  }
+  // The name اللَّه: the long «аа» after the shadda lam is not written in this text.
+  const h = us[i + 1];
+  if (u.ch === 'ل' && has(u, SHADDA) && has(u, FATHA) && h?.ch === 'ه' && h.word === u.word && us[i + 2]?.word !== u.word) madd = true;
+  if (!madd) return null;
+  const j = next(us, i);
+  if (j < 0) return '2';
+  const n = us[j];
+  if (isWasl(us, j)) return null;
+  if (HAMZA.has(n.ch)) return '4–5';
+  if (n.word === u.word && (has(n, SHADDA) || has(n, SUKUN))) return '6';
+  return '2';
 }
+
+/** Count of the first madd in the highlight: 2, 4–5 (hamza after it, in the word or the next word) or 6 (sukun or shadda after it). */
+export const maddCount = (ar: string): Count | null => firstIn(ar, maddAt);
+
+const MADD_SPOT: Record<string, Count> = { 'мадд на 2 счёта': '2', 'мадд на 4–5 счётов': '4–5', 'мадд на 6 счётов': '6' };
 
 /** Words (quranTokens indexes) where `rule` occurs, or null for a rule this helper cannot compute. */
 export function spotWords(ar: string, rule: string): number[] | null {
@@ -124,7 +131,8 @@ export function spotWords(ar: string, rule: string): number[] | null {
       : (MIM_RULES as readonly string[]).includes(rule) ? mimAt
         : rule === 'кальаля' ? (xs, i) => (QALQALA.has(xs[i].ch) && has(xs[i], SUKUN) ? 'кальаля' : null)
           : rule === 'гунна' ? (xs, i) => ('نم'.includes(xs[i].ch) && has(xs[i], SHADDA) ? 'гунна' : null)
-            : null;
+            : MADD_SPOT[rule] ? (xs, i) => (maddAt(xs, i) === MADD_SPOT[rule] ? rule : null)
+              : null;
   if (!at) return null;
   // Words as quranTokens counts them: stand-alone pause signs are not words.
   const tokens = quranTokens(ar.replace(/[[\]]/g, ''));
