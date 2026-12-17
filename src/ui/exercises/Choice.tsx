@@ -49,7 +49,7 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
       {ex.ar && (
         <div class="row ar-big" style={{ justifyContent: 'center' }}>
           <ArabicText text={ex.ar} size={2.2} />
-          {!ex.ref && <SpeakButton text={ex.audio ?? ex.ar} />}
+          {!ex.ref && (ex.audio || hasArabic(stripHarakat(plainAr(ex.ar)).replace(/\u0640/g, ''))) && <SpeakButton text={ex.audio ?? ex.ar} />}
         </div>
       )}
       {listening && (

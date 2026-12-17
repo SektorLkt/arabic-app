@@ -270,6 +270,15 @@ test('Choice does not speak Quran text', async () => {
   noVoice();
 });
 
+test('Choice has no speak button for a mushaf sign without letters', async () => {
+  await arabicVoice();
+  const ex: Exercise = { kind: 'choice', prompt: 'Что означает этот знак?', ar: '\u0640\u06D8', options: ['остановка обязательна', 'остановка запрещена'], answer: 0, explain: 'e' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />, { tts: true });
+  expect(screen.getByText('\u0640\u06D8')).toBeTruthy();
+  expect(screen.queryByTestId('speak')).toBeNull();
+  noVoice();
+});
+
 test('card examples from the Quran have no speak button', async () => {
   await arabicVoice();
   wrap(<CardExamples examples={[{ ar: 'كِتَابٌ', ru: 'книга' }, { ar: 'لَا [رَ]يْبَ', ru: 'нет сомнения', ref: '2:2' }]} />, { tts: true });
