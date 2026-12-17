@@ -106,9 +106,10 @@ b, strong { font-weight: 800; }
 .ar { font-family: 'Noto Naskh Arabic', 'Amiri', serif; font-weight: 400; line-height: 2; unicode-bidi: isolate; }
 .ar.quran { font-family: 'Amiri', 'Noto Naskh Arabic', serif; line-height: 2.2; }
 .ar-mark { color: var(--primary); }
-/* A lone stop sign: the font draws it ~0.6em above the baseline with no letter under it; bring it down to the middle of the line. */
-.ar-sign { line-height: 1; position: relative; top: 0.45em; padding: 0 0.35em; }
-p .ar-sign, li .ar-sign { line-height: 0; }
+/* A lone stop sign: the font draws it ~0.6em above the baseline with no letter under it; bring it down to the middle of the line.
+   As a plain inline box after other text the browser lifts it higher still, so it is laid out on its own (inline-block).
+   The shift moves its box too, over whatever lies below, so it must not take taps meant for an answer under it. */
+.ar-sign { display: inline-block; font-family: 'Naskh Signs', 'Noto Naskh Arabic', serif; line-height: 1; position: relative; top: 0.45em; padding: 0 0.35em; pointer-events: none; }
 /* Tajwid highlight: colour only — padding or margins would break the joining of Arabic letters. */
 .ar-hl { background: var(--primary-soft); color: var(--primary); border-radius: 4px; padding: 0; margin: 0; }
 

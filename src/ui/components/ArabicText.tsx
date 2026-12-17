@@ -12,7 +12,8 @@ function marked(text: string): ComponentChildren {
 const STOP_SIGN = /^\u0640([\u06D6-\u06DC]+)$/;
 
 /** Arabic text: right-to-left, Naskh font (Amiri for Quran), size scaled by the font setting via --ar-scale.
- * The font raises a stop sign on a tatweel a whole line up; on a no-break space it draws it at mid-line, so a lone sign goes there, enlarged by --sign-k. */
+ * The font raises a stop sign on a tatweel a whole line up, so a lone sign is put on a no-break space (one font face for both,
+ * fonts.css), laid out as its own box and brought down to mid-line (.ar-sign), enlarged by --sign-k. */
 export function ArabicText({ text, size = 1.6, quran = false, class: cls = '', block = false }: {
   text: string; size?: number; quran?: boolean; class?: string; block?: boolean;
 }): JSX.Element {

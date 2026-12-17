@@ -48,3 +48,33 @@ test('the tajwid tab lists its sections', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Нун сакин и танвин', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Знаки мусхафа и начало чтения', exact: true })).toBeVisible();
 });
+
+test('stop signs: a lone sign never covers an answer, and a sign answer can be tapped', async ({ page }) => {
+  const l = lessons.find((x) => x.id === 't5.1')!;
+  const at = l.exercises.findIndex((e) => e.kind === 'choice' && e.options.every((o) => o.startsWith('\u0640')));
+  expect(at).toBeGreaterThan(0);
+  await page.goto(`/#/lesson/${l.id}`);
+  for (let i = 0; i < l.cards.length; i++) await step(page).click();
+  // The sign and the no-break space under it come from one font face, so the sign sits at the same height everywhere.
+  await expect.poll(() => page.locator('.ar-big .ar-sign').evaluate((el) =>
+    getComputedStyle(el).fontFamily.startsWith('"Naskh Signs"')
+      && [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Naskh Signs' && f.status === 'loaded'))).toBe(true);
+  for (const ex of l.exercises.slice(0, at)) {
+    if (ex.kind !== 'choice') throw new Error('t5.1 should open with sign choices');
+    const covered = await page.locator('button.option').evaluateAll((bs) => bs.filter((b) => {
+      const r = b.getBoundingClientRect();
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return !hit || !b.contains(hit);
+    }).length);
+    expect(covered).toBe(0);
+    await btn(page, plain(ex.options[ex.answer])).click();
+    await page.getByRole('status').getByRole('button', { name: 'Дальше' }).click();
+  }
+  const ex = l.exercises[at] as Extract<Ex, { kind: 'choice' }>;
+  await page.locator('button.option').nth((ex.answer + 1) % ex.options.length).click();
+  await expect(page.getByRole('status').getByRole('heading', { name: 'Неверно' })).toBeVisible();
+  // After «Правильный ответ:» the sign is laid out on its own (inline-block), or the browser lifts it above the line.
+  const fb = page.getByRole('status').locator('.ar-sign');
+  await expect(fb).toHaveText('\u00A0' + ex.options[ex.answer].slice(1));
+  expect(await fb.evaluate((el) => getComputedStyle(el).display)).toBe('inline-block');
+});
