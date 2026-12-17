@@ -135,3 +135,26 @@ test('quran: exercises never put Quran text where the speech engine could read i
         if (ex.kind === 'choice') expect(ex.ar ?? ex.audio, l.id).toBeUndefined();
       }
 });
+
+const TAJWID: [string, string[]][] = [
+  ['t1', ['nun-izhar', 'nun-idgham', 'nun-iqlab', 'nun-ikhfa', 'nun-review']],
+];
+
+test.each(TAJWID)('tajwid section %s: ≥4 lessons, ≥6 exercises each, ≥2 spot, last lesson is «Итог»', (id, tags) => {
+  const s = section(id);
+  expect(s?.track).toBe('tajwid');
+  expect(s!.lessons.length).toBeGreaterThanOrEqual(4);
+  expect(s!.lessons.map((l) => l.introduces).flat()).toEqual(tags);
+  for (const l of s!.lessons) {
+    expect(l.exercises.length, l.id).toBeGreaterThanOrEqual(6);
+    expect(l.words, l.id).toEqual([]);
+  }
+  expect(kinds(id).filter((k) => k === 'spot').length).toBeGreaterThanOrEqual(id === 't5' ? 1 : 2);
+  expect(s!.lessons.at(-1)!.title).toMatch(/^Итог/);
+});
+
+test('tajwid t1: at least 3 «Как читается?» items', () => {
+  const reads = section('t1')!.lessons.flatMap((l) => l.exercises)
+    .filter((ex) => ex.kind === 'choice' && ex.prompt.startsWith('Как читается'));
+  expect(reads.length).toBeGreaterThanOrEqual(3);
+});
