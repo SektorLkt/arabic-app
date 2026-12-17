@@ -236,6 +236,25 @@ test('ArabicText highlights bracketed text', () => {
   expect(container.textContent).toBe('مِنْ بَعْدِ');
 });
 
+test('ArabicText shows a lone mushaf stop sign on a no-break space, where the font draws it at mid-line', () => {
+  const { container } = render(<ArabicText text={'\u0640\u06D8'} />);
+  const el = container.querySelector('.ar')!;
+  expect(el.textContent).toBe('\u00A0\u06D8');
+  expect(el.classList.contains('ar-sign')).toBe(true);
+});
+
+test('ArabicText keeps other marks on their tatweel', () => {
+  const { container } = render(<ArabicText text={'\u0640\u06E2'} />);
+  const el = container.querySelector('.ar')!;
+  expect(el.textContent).toBe('\u0640\u06E2');
+  expect(el.classList.contains('ar-sign')).toBe(false);
+});
+
+test('rich text: a stop sign in a list line uses the same no-break space', () => {
+  const { container } = render(<RichText text={'- ـۘ — остановка обязательна\n- ـۚ — можно и так, и так'} />);
+  expect([...container.querySelectorAll('.ar-sign')].map((e) => e.textContent)).toEqual(['\u00A0\u06D8', '\u00A0\u06DA']);
+});
+
 const arabicVoice = async () => {
   const spoken: string[] = [];
   (globalThis as unknown as { speechSynthesis: unknown }).speechSynthesis = {
@@ -274,7 +293,7 @@ test('Choice has no speak button for a mushaf sign without letters', async () =>
   await arabicVoice();
   const ex: Exercise = { kind: 'choice', prompt: 'Что означает этот знак?', ar: '\u0640\u06D8', options: ['остановка обязательна', 'остановка запрещена'], answer: 0, explain: 'e' };
   wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />, { tts: true });
-  expect(screen.getByText('\u0640\u06D8')).toBeTruthy();
+  expect(document.querySelector('.ar-big .ar-sign')!.textContent).toBe('\u00A0\u06D8');
   expect(screen.queryByTestId('speak')).toBeNull();
   noVoice();
 });
