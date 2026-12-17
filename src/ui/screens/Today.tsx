@@ -92,6 +92,14 @@ export function Today() {
             </button>
           </div>
 
+          <button type="button" class="card tap row tile-card green" onClick={() => go('/reader')}>
+            <span class="icon-tile green"><Icon name="book" /></span>
+            <span class="grow">
+              <span class="tile-title">Тренажёр чтения</span>
+              <span class="muted small">читать слова вслух</span>
+            </span>
+          </button>
+
           {data.hasMistakes && (
             <button type="button" class="card tap row tile-card clay" onClick={() => go('/mistakes')}>
               <span class="icon-tile clay"><Icon name="target" /></span>

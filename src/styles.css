@@ -10,6 +10,7 @@
   --primary-dark: #0A5646;
   --primary-ink: #FFFFFF;
   --primary-soft: #E1F2EC;
+  --primary-line: #A8D9C6;
   --clay: #C24E22;
   --clay-dark: #8F3614;
   --clay-soft: #FBE9E0;
@@ -55,6 +56,7 @@
     --primary-dark: #1E7A61;
     --primary-ink: #0B2A22;
     --primary-soft: #173A30;
+    --primary-line: #24584A;
     --clay: #F08A5D;
     --clay-dark: #A04A26;
     --clay-soft: #3D2219;
@@ -273,6 +275,25 @@ input[type=range], input[type=checkbox] { accent-color: var(--primary); }
 .tile-card.gold { border-color: var(--gold-line); box-shadow: 0 5px 0 var(--gold-line); }
 .tile-card.blue { border-color: var(--blue-line); box-shadow: 0 5px 0 var(--blue-line); }
 .tile-card.clay { border-color: var(--clay-line); box-shadow: 0 5px 0 var(--clay-line); }
+.tile-card.green { border-color: var(--primary-line); box-shadow: 0 5px 0 var(--primary-line); }
+.tile-card .grow > span { display: block; }
+
+/* Reading trainer */
+.reader-count { margin: 0 0 10px; }
+.reader-card { text-align: center; }
+.reader-word { font-size: calc(2.6rem * var(--ar-scale, 1)); line-height: 1.9; margin: 4px 0 12px; overflow-wrap: anywhere; }
+.reader-answer { display: grid; justify-items: center; gap: 8px; padding-bottom: 4px; }
+.reader-reading { font-size: 1.45rem; font-weight: 900; color: var(--primary); line-height: 1.35; overflow-wrap: anywhere; }
+.reader-ru { font-size: 1.05rem; }
+.reader-grades { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; padding-top: 12px; }
+.reader-grades .btn { padding: 12px 8px; }
+.reader-stats p { margin: 6px 0; font-weight: 700; }
+.reader-missed-title { margin-top: 0; }
+.reader-missed { list-style: none; margin: 0; padding: 0; }
+.reader-missed li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; border-top: 2px solid var(--line); }
+.reader-missed li:first-child { border-top: 0; }
+.reader-missed .ar { font-size: calc(1.5rem * var(--ar-scale, 1)); line-height: 1.6; }
+.reader-missed-reading { font-weight: 800; color: var(--primary); }
 
 /* Path */
 .path-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 5px; margin-bottom: 18px; background: var(--card); border: 2px solid var(--line); border-radius: 999px; }

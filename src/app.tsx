@@ -15,6 +15,7 @@ import { Mistakes } from './ui/screens/Mistakes';
 import { More } from './ui/screens/More';
 import { LessonPlayer } from './ui/screens/LessonPlayer';
 import { SectionTest } from './ui/screens/SectionTest';
+import { ReadingTrainer } from './ui/screens/ReadingTrainer';
 
 function Shell() {
   const route = useRoute();
@@ -31,6 +32,7 @@ function Shell() {
     case 'progress': screen = <Progress />; break;
     case 'settings': screen = <Settings />; break;
     case 'more': screen = <More />; break;
+    case 'reader': screen = <ReadingTrainer />; break;
     default: screen = <Today />;
   }
   return (

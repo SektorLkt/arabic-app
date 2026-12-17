@@ -14,6 +14,7 @@ const ROUTES: [RegExp, string, string[]][] = [
   [/^\/progress$/, 'progress', []],
   [/^\/settings$/, 'settings', []],
   [/^\/more$/, 'more', []],
+  [/^\/reader$/, 'reader', []],
 ];
 
 export function parseHash(hash: string): Route {

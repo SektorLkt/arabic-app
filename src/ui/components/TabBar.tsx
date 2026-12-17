@@ -6,7 +6,7 @@ const TABS: { name: string; path: string; label: string; icon: IconName; also?: 
   { name: 'path', path: '/path', label: 'Путь', icon: 'compass' },
   { name: 'review', path: '/review', label: 'Повторение', icon: 'repeat' },
   { name: 'words', path: '/words', label: 'Мои слова', icon: 'book' },
-  { name: 'more', path: '/more', label: 'Ещё', icon: 'dots', also: ['progress', 'settings', 'mistakes'] },
+  { name: 'more', path: '/more', label: 'Ещё', icon: 'dots', also: ['progress', 'settings', 'mistakes', 'reader'] },
 ];
 
 export function TabBar({ current }: { current: string }) {
