@@ -89,6 +89,16 @@ test('content: Arabic word fields (ar, root) hold no Latin or Cyrillic letters',
   expect(bad).toEqual([]);
 });
 
+test('content: a card list is its own paragraph (no "- " lines mixed with plain lines)', () => {
+  const mixed = course.sections.flatMap((s) => s.lessons.flatMap((l) => l.cards.map((c) => ({ id: `${l.id} «${c.title}»`, body: c.body }))))
+    .filter(({ body }) => body.split(/\n\s*\n/).some((para) => {
+      const list = para.split('\n').map((line) => line.trim().startsWith('- '));
+      return list.includes(true) && list.includes(false);
+    }))
+    .map(({ id }) => id);
+  expect(mixed).toEqual([]);
+});
+
 test('main verbs: the note gives the present tense', () => {
   const verb = /^[\u0621-\u064A]\u064E[\u0621-\u064A][\u064E\u0650][\u0621-\u064A]\u064E$/;
   const missing = track('main').flatMap((s) => s.vocab)
