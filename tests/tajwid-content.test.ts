@@ -28,12 +28,16 @@ test.each([
   ['[بِمَا أُ]نْزِلَ', '4–5'],
   ['[الضَّالِّ]ينَ', '6'],
   ['[يَقُو]لُ', '2'],
+  ['[آ]مَنُوا', '2'],
+  ['قَا[لُوا إِ]نَّا', '4–5'],
 ])('maddCount: %s → %s', (ar, want) => expect(maddCount(ar)).toBe(want));
 
 test('helpers return null when the highlight holds no such case', () => {
   expect(nunRule('[قَا]لَ')).toBeNull();
   expect(mimRule('مِ[نْ بَ]عْدِ')).toBeNull();
   expect(maddCount('مِ[نْ بَ]عْدِ')).toBeNull();
+  // A long vowel before a wasl alif is not pronounced long in connected reading.
+  expect(maddCount('[فِي ا]لْأَرْضِ')).toBeNull();
 });
 
 test('spotWords finds the words with a rule', () => {

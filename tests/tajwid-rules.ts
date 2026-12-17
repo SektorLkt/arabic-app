@@ -38,13 +38,22 @@ function parse(ar: string): U[] {
 const has = (u: U, m: string) => u.marks.includes(m);
 const vowelless = (u: U) => !VOWELS.some((m) => has(u, m)) && !has(u, SHADDA);
 const hasTanwin = (u: U) => TANWIN.some((m) => has(u, m));
-/** Letters that are written but not read here (alif after tanwin fath, alif of wasl, silent alif of the plural). */
-const silentAfter = (us: U[], i: number) => (us[i].ch === 'ا' || us[i].ch === 'ى') && i > 0 && hasTanwin(us[i - 1]);
+/** Letters written but not read here: alif (or alif maqsura) after tanwin fath, the plural alif after a final waw. */
+function silentAt(us: U[], i: number): boolean {
+  const u = us[i], p = us[i - 1];
+  if (!p || u.marks.length) return false;
+  if ((u.ch === 'ا' || u.ch === 'ى') && hasTanwin(p)) return true;
+  const last = !us[i + 1] || us[i + 1].word !== u.word;
+  return u.ch === 'ا' && p.ch === 'و' && p.word === u.word && last;
+}
+/** A bare alif or ٱ opening a word: alif al-wasl, silent in connected reading. */
+const isWasl = (us: U[], i: number) =>
+  (us[i].ch === 'ٱ' || (us[i].ch === 'ا' && !us[i].marks.length)) && (i === 0 || us[i - 1].word !== us[i].word);
 
-/** Index of the next pronounced letter after i, skipping a silent alif after tanwin. */
+/** Index of the next pronounced letter after i (silent letters and stand-alone pause signs skipped), or -1. */
 function next(us: U[], i: number): number {
   let j = i + 1;
-  while (j < us.length && (silentAfter(us, j) || us[j].ch === 'ٱ' || /[\u06D6-\u06DC]/.test(us[j].ch))) j++;
+  while (j < us.length && (silentAt(us, j) || /[\u06D6-\u06DC]/.test(us[j].ch))) j++;
   return j < us.length ? j : -1;
 }
 
@@ -60,7 +69,7 @@ function nunAt(us: U[], i: number): (typeof NUN_RULES)[number] | null {
   if ('ينمو'.includes(n)) return 'идгам с гунной';
   if ('لر'.includes(n)) return 'идгам без гунны';
   if (n === 'ب') return 'икляб';
-  if (n === 'ا' || n === 'ٱ') return null;
+  if (isWasl(us, j)) return null;
   return 'ихфа';
 }
 
@@ -68,7 +77,7 @@ function mimAt(us: U[], i: number): (typeof MIM_RULES)[number] | null {
   const u = us[i];
   if (u.ch !== 'م' || !vowelless(u)) return null;
   const j = next(us, i);
-  if (j < 0 || us[j].ch === 'ا' || us[j].ch === 'ٱ') return null;
+  if (j < 0 || isWasl(us, j)) return null;
   if (us[j].ch === 'م') return 'идгам шафави';
   if (us[j].ch === 'ب') return 'ихфа шафави';
   return 'изхар шафави';
@@ -90,16 +99,17 @@ export function maddCount(ar: string): '2' | '4–5' | '6' | null {
     const prev = us[i - 1];
     let madd = false;
     if (has(u, DAGGER)) madd = true;
-    else if (prev && prev.word === u.word && vowelless(u) && !silentAfter(us, i)) {
+    else if (prev && prev.word === u.word && vowelless(u) && !silentAt(us, i)) {
       if ((u.ch === 'ا' || u.ch === 'ى') && has(prev, FATHA)) madd = true;
       if (u.ch === 'و' && has(prev, DAMMA)) madd = true;
       if (u.ch === 'ي' && has(prev, KASRA)) madd = true;
     }
-    if (u.ch === 'آ' && i > 0) madd = true;
+    if (u.ch === 'آ') madd = true;
     if (!madd) return null;
     const j = next(us, i);
     if (j < 0) return '2';
     const n = us[j];
+    if (isWasl(us, j)) return null;
     if (HAMZA.has(n.ch)) return '4–5';
     if (n.word === u.word && (has(n, SHADDA) || has(n, SUKUN))) return '6';
     return '2';
