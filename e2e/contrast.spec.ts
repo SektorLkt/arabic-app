@@ -4,7 +4,7 @@ import { btn, r0 } from './helpers';
 // Every piece of visible text must stay readable on what is actually behind it, in both themes:
 // 4.5:1 for normal text, 3:1 for large text (24px, or 18.66px bold). This catches a colour lost
 // to a more specific rule, which a check of the tokens alone cannot see.
-const ROUTES = ['/', '/path', '/review', '/words', '/more', '/progress', '/settings', '/mistakes', '/test/r0', '/lesson/r0.1', '/lesson/q1.1', '/reader'];
+const ROUTES = ['/', '/path', '/review', '/words', '/more', '/progress', '/settings', '/mistakes', '/test/r0', '/lesson/r0.1', '/lesson/q1.1', '/reader', '/path/tajwid', '/lesson/t1.1'];
 
 /** Text on screen whose contrast with what is behind it is below WCAG AA. */
 function unreadable(page: Page) {
