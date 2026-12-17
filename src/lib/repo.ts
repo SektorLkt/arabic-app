@@ -1,5 +1,6 @@
 import { openDb } from './db';
 import type { CardRecord, DayLog, QueueItem } from './types';
+import type { ReaderData } from './reader';
 import { TEST_PASS } from './types';
 
 export interface Settings {
@@ -140,4 +141,13 @@ export async function getDays(): Promise<DayLog> {
 }
 export async function saveDays(d: DayLog): Promise<void> {
   await (await openDb()).put('meta', d, 'days');
+}
+
+/** The reading trainer's record: misses by Arabic word and recent sessions. */
+export async function getReader(): Promise<ReaderData> {
+  const stored = (await (await openDb()).get('meta', 'reader')) as Partial<ReaderData> | undefined;
+  return { misses: { ...(stored?.misses ?? {}) }, sessions: [...(stored?.sessions ?? [])] };
+}
+export async function saveReader(d: ReaderData): Promise<void> {
+  await (await openDb()).put('meta', d, 'reader');
 }

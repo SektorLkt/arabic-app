@@ -7,7 +7,7 @@ const MAX_ITEMS = 15;
 const MAX_OLD = 2;
 const DEFAULT_TEST_SIZE = 20;
 
-function shuffle<T>(xs: T[], rng: Rng): T[] {
+export function shuffle<T>(xs: T[], rng: Rng): T[] {
   const a = [...xs];
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1));
