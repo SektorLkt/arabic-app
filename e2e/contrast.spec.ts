@@ -4,7 +4,7 @@ import { btn, r0 } from './helpers';
 // Every piece of visible text must stay readable on what is actually behind it, in both themes:
 // 4.5:1 for normal text, 3:1 for large text (24px, or 18.66px bold). This catches a colour lost
 // to a more specific rule, which a check of the tokens alone cannot see.
-const ROUTES = ['/', '/path', '/review', '/words', '/more', '/progress', '/settings', '/mistakes', '/test/r0', '/lesson/r0.1', '/lesson/q1.1'];
+const ROUTES = ['/', '/path', '/review', '/words', '/more', '/progress', '/settings', '/mistakes', '/test/r0', '/lesson/r0.1', '/lesson/q1.1', '/reader'];
 
 /** Text on screen whose contrast with what is behind it is below WCAG AA. */
 function unreadable(page: Page) {
@@ -68,6 +68,23 @@ for (const scheme of ['light', 'dark'] as const) {
       }));
       await page.goto('/#/');
       await expect(page.getByRole('heading', { name: 'Включите арабский голос' })).toBeVisible({ timeout: 5000 });
+      expect(await unreadable(page)).toEqual([]);
+    });
+    test('the reading trainer is readable: word, revealed reading and summary', async ({ page }) => {
+      await page.goto('/#/reader');
+      await btn(page, 'Начать подход').click();
+      await expect(page.locator('.reader-word')).toBeVisible();
+      expect(await unreadable(page)).toEqual([]);
+      await btn(page, 'Показать чтение').click();
+      await expect(page.locator('.reader-reading')).toBeVisible();
+      expect(await unreadable(page)).toEqual([]);
+      for (let i = 0; i < 20; i++) {
+        if (i > 0) await btn(page, 'Показать чтение').click();
+        await btn(page, i === 0 ? 'Ошибся' : 'Прочитал верно').click();
+      }
+      await btn(page, 'Показать чтение').click();
+      await btn(page, 'Прочитал верно').click();
+      await expect(page.getByRole('heading', { name: 'Слова с ошибками' })).toBeVisible();
       expect(await unreadable(page)).toEqual([]);
     });
     test('timer text is readable (r0.9: every exercise is timed)', async ({ page }) => {
