@@ -1,0 +1,33 @@
+import r0 from '../src/content/reading/r0.json';
+import { course } from '../src/content/index';
+import { readingOf } from '../src/lib/translit';
+
+interface Choice { kind: string; prompt: string; ar?: string; options: string[]; answer: number }
+
+const PAUSE = (prompt: string) => /остановк/.test(prompt) && !/без остановки/.test(prompt);
+const corpus = r0.lessons.flatMap((l) => (l.exercises as unknown as Choice[]).flatMap((e) =>
+  e.kind === 'choice' && e.ar && /[\u0400-\u04FF]/.test(e.options[e.answer])
+    ? [{ ar: e.ar, want: e.options[e.answer], pause: PAUSE(e.prompt) }] : []));
+
+test('corpus: 68 readings, 7 of them at a stop', () => {
+  expect(corpus).toHaveLength(68);
+  expect(corpus.filter((c) => c.pause).map((c) => c.want)).toEqual(
+    ['суура', 'китааб', 'китаабаа', 'джанна', 'рабби-ль-ʻааламиин', 'к̣ул һува-Ллаһу ах̣ад', 'йавми-д-диин']);
+});
+
+test.each(corpus)('r0: $ar → $want', ({ ar, want, pause }) => expect(readingOf(ar, { pause })).toBe(want));
+
+test.each([
+  ['هٰذَا', 'һааз̱аа'], ['ذٰلِكَ', 'з̱аалика'], ['الرَّحْمٰنُ', 'ар-рах̣маану'], ['إِلٰهٌ', 'илааһун'],
+  ['اللَّهُ', 'Аллаһу'], ['الَّذِينَ', 'ал-лаз̱иина'], ['إِيَّاكَ', 'иййаака'], ['اِسْتَعَانَ', 'истаʻаана'],
+  ['مَا اسْمُكَ؟', 'масмука?'], ['عَلَى الْيَمِينِ', 'ʻалаль-йамиини'], ['وَعَلَيْكُمُ السَّلَامُ', 'ваʻалайкуму-с-салааму'],
+  ['شُكْرًا', 'шукран'], ['مَسَاءً', 'масааʼан'], ['عَادَةً', 'ʻаадатан'], ['كُرْسِيٌّ', 'курсиййун'],
+  ['الْآنَ', 'аль-ʼаана'], ['شَيْءٌ', 'шайʼун'], ['أَنَا', 'ана'], ['أُولٰئِكَ', 'улааʼика'],
+])('rule: %s → %s', (ar, want) => expect(readingOf(ar)).toBe(want));
+
+test('every course word gets a clean reading', () => {
+  const bad = course.sections.filter((s) => s.track !== 'reading').flatMap((s) => s.vocab)
+    .filter((w) => !/^[\u0400-\u04FF\u0323\u0331\u02BB\u02BC\- ?,]+$/.test(readingOf(w.ar)))
+    .map((w) => `${w.id} ${w.ar} → ${readingOf(w.ar)}`);
+  expect(bad).toEqual([]);
+});
