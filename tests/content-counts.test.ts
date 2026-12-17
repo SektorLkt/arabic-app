@@ -140,6 +140,7 @@ const TAJWID: [string, string[]][] = [
   ['t1', ['nun-izhar', 'nun-idgham', 'nun-iqlab', 'nun-ikhfa', 'nun-review']],
   ['t2', ['ghunna', 'mim-sakin', 'similar-letters', 't2-review']],
   ['t3', ['madd-natural', 'madd-hamza', 'madd-lazim', 'madd-stop', 't3-review']],
+  ['t4', ['makharij', 'qalqala', 'tafkhim', 't4-review']],
 ];
 
 test.each(TAJWID)('tajwid section %s: ≥4 lessons, ≥6 exercises each, ≥2 spot, last lesson is «Итог»', (id, tags) => {
