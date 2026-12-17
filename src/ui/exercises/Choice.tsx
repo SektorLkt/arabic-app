@@ -4,7 +4,7 @@ import { SpeakButton } from '../components/SpeakButton';
 import { Text } from '../components/Text';
 import { useApp } from '../state';
 import { speak } from '../../lib/tts';
-import { hasArabic, stripHarakat } from '../../lib/arabic';
+import { hasArabic, plainAr, stripHarakat } from '../../lib/arabic';
 import type { ExProps } from './types';
 import { Icon } from '../components/Icon';
 
@@ -16,7 +16,7 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
   const listening = !!ex.audio && !ex.ar;
   // Short Arabic options (letters, words of up to three letters) become big colored tiles. Longer ones
   // stay a full-width list: at the largest Arabic size a tile on a 360px screen holds about three letters.
-  const tiles = ex.options.every((o) => hasArabic(o) && !/\s/.test(o.trim()) && stripHarakat(o).length <= 3);
+  const tiles = ex.options.every((o) => hasArabic(o) && !/\s/.test(o.trim()) && stripHarakat(plainAr(o)).length <= 3);
 
   useEffect(() => {
     if (listening && tts) speak(ex.audio!, settings.ttsRate);
@@ -49,7 +49,7 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
       {ex.ar && (
         <div class="row ar-big" style={{ justifyContent: 'center' }}>
           <ArabicText text={ex.ar} size={2.2} />
-          <SpeakButton text={ex.audio ?? ex.ar} />
+          {!ex.ref && <SpeakButton text={ex.audio ?? ex.ar} />}
         </div>
       )}
       {listening && (
@@ -69,7 +69,7 @@ export function Choice({ ex, done, onResult, showHints }: ExProps<'choice'> & { 
           const state = !done ? '' : i === ex.answer ? 'right' : i === picked ? 'wrong' : '';
           const cls = ['option', tiles && `ar-tile c${i % 4}`, state].filter(Boolean).join(' ');
           return (
-            <button type="button" class={cls} disabled={done} aria-label={o} onClick={() => pick(i)}>
+            <button type="button" class={cls} disabled={done} aria-label={plainAr(o)} onClick={() => pick(i)}>
               <Text value={o} size={tiles ? 2.4 : 1.5} />
             </button>
           );

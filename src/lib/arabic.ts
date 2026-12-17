@@ -10,6 +10,11 @@ const PUNCT_RE = /[؟،؛.!?,:"«»()\-]/g;
 export const BASMALA =
   '\u0628\u0650\u0633\u0652\u0645\u0650 \u0627\u0644\u0644\u0651\u064E\u0647\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0670\u0646\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650';
 
+/** Text without the tajwid highlight markup `[…]` — for speech, answers and comparisons. */
+export function plainAr(s: string): string {
+  return s.replace(/[[\]]/g, '');
+}
+
 export function hasArabic(s: string): boolean {
   return ARABIC_LETTER_RE.test(s);
 }

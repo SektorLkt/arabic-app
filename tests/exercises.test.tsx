@@ -11,6 +11,9 @@ import type { QueueItem } from '../src/lib/types';
 import type { Exercise } from '../src/content/schema';
 import { freshDb } from './helpers';
 import * as speech from '../src/lib/speech';
+import { ArabicText } from '../src/ui/components/ArabicText';
+import { initTts } from '../src/lib/tts';
+import { CardExamples } from '../src/ui/components/CardExamples';
 
 vi.mock('../src/lib/speech', async (orig) => ({ ...(await orig<typeof import('../src/lib/speech')>()), recognizeOnce: vi.fn() }));
 
@@ -223,4 +226,54 @@ test('feedback: the explanation shows Arabic in the Arabic font and keeps bold',
   const p = screen.getByText(/как/).closest('p')!;
   expect([...p.querySelectorAll('.ar')].map((e) => e.textContent)).toEqual(['ذ', 'د']);
   expect(p.querySelector('b .ar')!.textContent).toBe('ذ');
+});
+
+test('ArabicText highlights bracketed text', () => {
+  const { container } = render(<ArabicText text="مِنْ [بَ]عْدِ" />);
+  const marks = container.querySelectorAll('mark.ar-hl');
+  expect(marks.length).toBe(1);
+  expect(marks[0].textContent).toBe('بَ');
+  expect(container.textContent).toBe('مِنْ بَعْدِ');
+});
+
+const arabicVoice = async () => {
+  const spoken: string[] = [];
+  (globalThis as unknown as { speechSynthesis: unknown }).speechSynthesis = {
+    getVoices: () => [{ lang: 'ar-SA', name: 'ar' }],
+    addEventListener: () => {}, removeEventListener: () => {}, cancel: () => {},
+    speak: (u: { text: string }) => spoken.push(u.text),
+  };
+  (globalThis as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class {
+    lang = ''; rate = 1; voice: unknown = null;
+    constructor(public text: string) {}
+  };
+  await initTts(10);
+  return spoken;
+};
+const noVoice = () => delete (globalThis as { speechSynthesis?: unknown }).speechSynthesis;
+
+test('Choice speaks the text without brackets', async () => {
+  const spoken = await arabicVoice();
+  const ex: Exercise = { kind: 'choice', prompt: 'Как читается?', ar: '[نْ]', options: ['н', 'м'], answer: 0, explain: 'e' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />, { tts: true });
+  fireEvent.click(screen.getByTestId('speak'));
+  expect(spoken).toEqual(['نْ']);
+  noVoice();
+});
+
+test('Choice does not speak Quran text', async () => {
+  await arabicVoice();
+  const ex: Exercise = { kind: 'choice', prompt: 'Какое правило?', ar: 'مِنْ [بَ]عْدِ', ref: '2:27', options: ['икляб', 'ихфа'], answer: 0, explain: 'e' };
+  wrap(<ExerciseView item={item(ex)} onAnswer={() => {}} showHints={false} />, { tts: true });
+  expect(screen.getByText('بَ')).toBeTruthy();
+  expect(screen.queryByTestId('speak')).toBeNull();
+  noVoice();
+});
+
+test('card examples from the Quran have no speak button', async () => {
+  await arabicVoice();
+  wrap(<CardExamples examples={[{ ar: 'كِتَابٌ', ru: 'книга' }, { ar: 'لَا [رَ]يْبَ', ru: 'нет сомнения', ref: '2:2' }]} />, { tts: true });
+  expect(screen.getAllByTestId('speak')).toHaveLength(1);
+  expect(document.querySelector('mark.ar-hl')!.textContent).toBe('رَ');
+  noVoice();
 });

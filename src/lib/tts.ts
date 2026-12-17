@@ -1,3 +1,5 @@
+import { plainAr } from './arabic';
+
 /** Speech synthesis with the device's Arabic voice (never used for Quran verses). */
 let voice: SpeechSynthesisVoice | null = null;
 
@@ -39,7 +41,7 @@ export function speak(text: string, rate: number): void {
   const s = synth();
   if (!s || !voice) return;
   s.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = new SpeechSynthesisUtterance(plainAr(text));
   u.voice = voice;
   u.lang = voice.lang.replace('_', '-');
   u.rate = rate;

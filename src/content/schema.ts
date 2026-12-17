@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const TrackSchema = z.enum(['reading', 'main', 'quran']);
+export const TrackSchema = z.enum(['reading', 'main', 'quran', 'tajwid']);
 export const QuranRefSchema = z.object({ s: z.number().int(), a: z.number().int(), w: z.number().int().min(0) });
 export const WordSchema = z.object({
   id: z.string().min(1),
@@ -10,10 +10,12 @@ export const WordSchema = z.object({
   note: z.string().optional(),
   example: QuranRefSchema.optional(),
 });
+/** "surah:ayah" — an Arabic example cut verbatim from this verse (tajwid track). */
+export const VerseKeySchema = z.string().regex(/^\d+:\d+$/);
 export const ExplainCardSchema = z.object({
   title: z.string(),
   body: z.string(),
-  examples: z.array(z.object({ ar: z.string(), ru: z.string() })).optional(),
+  examples: z.array(z.object({ ar: z.string(), ru: z.string(), ref: VerseKeySchema.optional(), uthmani: z.boolean().optional() })).optional(),
 });
 
 const ChoiceSchema = z.object({
@@ -25,7 +27,10 @@ const ChoiceSchema = z.object({
   answer: z.number().int(),
   explain: z.string(),
   hint: z.string().optional(),
-  /** Seconds to answer (reading track only); time out counts as wrong. */
+  /** Verse the Arabic text is cut from, verbatim (tajwid track); `uthmani` compares with the Uthmani script. */
+  ref: VerseKeySchema.optional(),
+  uthmani: z.boolean().optional(),
+  /** Seconds to answer (reading and tajwid tracks); time out counts as wrong. */
   timeLimit: z.number().int().positive().optional(),
 });
 const TilesSchema = z.object({
@@ -97,7 +102,7 @@ export const SurahStudySchema = z.object({
 
 export const QuranDataSchema = z.object({
   source: z.object({ text: z.string(), translation: z.string(), note: z.string() }),
-  verses: z.record(z.string(), z.object({ ar: z.string(), ru: z.string() })),
+  verses: z.record(z.string(), z.object({ ar: z.string(), ru: z.string(), uth: z.string().optional() })),
 });
 
 export type Track = z.infer<typeof TrackSchema>;
@@ -112,4 +117,4 @@ export interface Course { sections: Section[] }
 export type SurahStudy = z.infer<typeof SurahStudySchema>;
 export type QuranData = z.infer<typeof QuranDataSchema>;
 
-export const TRACK_ORDER: Track[] = ['reading', 'main', 'quran'];
+export const TRACK_ORDER: Track[] = ['reading', 'main', 'quran', 'tajwid'];

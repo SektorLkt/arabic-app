@@ -1,6 +1,7 @@
 import { validateCourse } from '../src/content/validate';
 import { course, surahs, quran, clone } from './fixtures/course';
 import * as real from '../src/content/index';
+import type { Section, QuranData, Exercise } from '../src/content/schema';
 
 const errs = (c = course, s = surahs, q = quran) => validateCourse(c, s, q);
 const has = (fragment: string) => expect.arrayContaining([expect.stringContaining(fragment)]);
@@ -103,4 +104,70 @@ test('timeLimit only in the reading track', () => {
   const r = clone(course);
   r.sections[0].lessons[0].exercises[0] = { kind: 'choice', prompt: 'x', options: ['а', 'б'], answer: 0, explain: 'e', timeLimit: 8 };
   expect(errs(r)).toEqual([]);
+});
+
+// ---- Tajwid track: verse references and highlight markup ----
+
+const AYAH_2_2 = 'ذَلِكَ الْكِتَابُ لَا رَيْبَ فِيهِ';
+const UTH_2_2 = 'ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَ ۛ فِيهِ ۛ';
+const tq = (): QuranData => {
+  const q = clone(quran);
+  q.verses['2:2'] = { ar: AYAH_2_2, ru: 'Эта Книга – нет сомнения в ней', uth: UTH_2_2 };
+  q.verses['2:3'] = { ar: 'الَّذِينَ يُؤْمِنُونَ بِالْغَيْبِ', ru: 'которые веруют в сокровенное' };
+  return q;
+};
+const tajwidSection = (exercises: Exercise[], extra: Partial<Section['lessons'][number]> = {}): Section => ({
+  id: 't1', track: 'tajwid', order: 1, title: 'Нун', description: 'Правила нуна', vocab: [],
+  lessons: [{
+    id: 't1.1', title: 'Изхар', introduces: ['nun-izhar'], uses: [], words: [],
+    cards: [{ title: 'Изхар', body: 'Нун читается ясно.', examples: [{ ar: 'لَا [رَ]يْبَ', ru: 'нет сомнения', ref: '2:2' }] }],
+    exercises, ...extra,
+  }],
+});
+const withTajwid = (sec: Section) => {
+  const c = clone(course);
+  c.sections.push(sec);
+  return c;
+};
+const ruleChoice = (o: Partial<Extract<Exercise, { kind: 'choice' }>>): Exercise =>
+  ({ kind: 'choice', prompt: 'Какое правило?', options: ['изхар', 'ихфа'], answer: 0, explain: 'e', ...o });
+
+test('validate: a tajwid example must be a verbatim part of its verse', () => {
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'لَا [رَ]يْبَ', ref: '2:2' })])), surahs, tq())).toEqual([]);
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'لَا رَيْبُ', ref: '2:2' })])), surahs, tq())).toEqual(has('2:2'));
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'لَا رَيْبَ', ref: '9:999' })])), surahs, tq())).toEqual(has('аят 9:999 не найден'));
+  const card = tajwidSection([]);
+  card.lessons[0].cards[0].examples![0].ar = 'لَا رَيْبٌ';
+  expect(errs(withTajwid(card), surahs, tq())).toEqual(has('2:2'));
+});
+
+test('validate: tajwid Arabic longer than one letter needs a ref', () => {
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'لَا رَيْبَ' })])), surahs, tq())).toEqual(has('ссылки на аят'));
+  const card = tajwidSection([]);
+  delete card.lessons[0].cards[0].examples![0].ref;
+  expect(errs(withTajwid(card), surahs, tq())).toEqual(has('ссылки на аят'));
+  // Single letters, alone or listed with spaces, need no ref.
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'نْ' }), ruleChoice({ ar: 'ي ر م ل و ن' })])), surahs, tq())).toEqual([]);
+});
+
+test('validate: uthmani examples are checked against the Uthmani text', () => {
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'رَيْبَ ۛ [فِيهِ] ۛ', ref: '2:2', uthmani: true })])), surahs, tq())).toEqual([]);
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'ذَلِكَ الْكِتَابُ', ref: '2:2', uthmani: true })])), surahs, tq())).toEqual(has('2:2'));
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'الَّذِينَ', ref: '2:3', uthmani: true })])), surahs, tq())).toEqual(has('османского'));
+});
+
+test('validate: brackets only in tajwid, balanced', () => {
+  const c = clone(course);
+  c.sections[1].lessons[0].exercises[0] = { kind: 'choice', prompt: 'x', ar: 'كِ[تَا]بٌ', options: ['книга', 'дом'], answer: 0, explain: 'e' };
+  expect(errs(c)).toEqual(has('скобки подсветки'));
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'لَا [رَيْبَ', ref: '2:2' })])), surahs, tq())).toEqual(has('скобки'));
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'لَا [[رَ]]يْبَ', ref: '2:2' })])), surahs, tq())).toEqual(has('скобки'));
+  expect(errs(withTajwid(tajwidSection([ruleChoice({ ar: 'لَا ]رَ[يْبَ', ref: '2:2' })])), surahs, tq())).toEqual(has('скобки'));
+});
+
+test('validate: tajwid lessons need no words and may use reading tags', () => {
+  const sec = tajwidSection([ruleChoice({ ar: 'لَا [رَ]يْبَ', ref: '2:2', hint: 'ла райба', timeLimit: 10 })], { uses: ['letters'] });
+  expect(errs(withTajwid(sec), surahs, tq())).toEqual([]);
+  const later = tajwidSection([], { uses: ['nominal'] });
+  expect(errs(withTajwid(later), surahs, tq())).toEqual(has('nominal'));
 });

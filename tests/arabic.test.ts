@@ -1,4 +1,4 @@
-import { normalizeArabic, checkTyped, similarity, quranTokens, stripBasmala, BASMALA, hasArabic, stripHarakat, tokensWithoutHarakat, isBareMark } from '../src/lib/arabic';
+import { normalizeArabic, checkTyped, similarity, quranTokens, stripBasmala, BASMALA, hasArabic, stripHarakat, tokensWithoutHarakat, isBareMark, plainAr } from '../src/lib/arabic';
 
 test('alef variants, ya forms, tatweel, persian letters', () => {
   expect(normalizeArabic('أَإِآٱ')).toBe('اااا');
@@ -68,4 +68,9 @@ test('isBareMark: harakat alone, not letters', () => {
   expect(isBareMark('ٰ')).toBe(true);
   expect(isBareMark('كَتَبَ')).toBe(false);
   expect(isBareMark('')).toBe(false);
+});
+
+test('plainAr removes highlight brackets', () => {
+  expect(plainAr('مِنْ [بَ]عْدِ')).toBe('مِنْ بَعْدِ');
+  expect(plainAr('بَعْدِ')).toBe('بَعْدِ');
 });
