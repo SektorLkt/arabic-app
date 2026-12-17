@@ -1,5 +1,5 @@
 import { validateCourse } from '../src/content/validate';
-import { course, surahs, quran, clone } from './fixtures/course';
+import { course, surahs, quran, clone, tajwidSection as tajwidFixture } from './fixtures/course';
 import * as real from '../src/content/index';
 import type { Section, QuranData, Exercise } from '../src/content/schema';
 
@@ -170,4 +170,20 @@ test('validate: tajwid lessons need no words and may use reading tags', () => {
   expect(errs(withTajwid(sec), surahs, tq())).toEqual([]);
   const later = tajwidSection([], { uses: ['nominal'] });
   expect(errs(withTajwid(later), surahs, tq())).toEqual(has('nominal'));
+});
+
+test('validate: spot answers must point at words of the fragment', () => {
+  const spot = (answer: number[], ar = 'الَّذِينَ يُؤْمِنُونَ بِالْغَيْبِ'): Exercise =>
+    ({ kind: 'spot', prompt: 'Нажмите', ar, ref: '2:3', answer, explain: 'e' });
+  expect(errs(withTajwid(tajwidSection([spot([1])])), surahs, tq())).toEqual([]);
+  expect(errs(withTajwid(tajwidSection([spot([5])])), surahs, tq())).toEqual(has('слова 5'));
+  expect(errs(withTajwid(tajwidSection([spot([1, 1])])), surahs, tq())).toEqual(has('повторяются'));
+  expect(errs(withTajwid(tajwidSection([spot([0], 'الَّذِينَ يُؤْمِنُونَ [بِالْغَيْبِ]')])), surahs, tq())).toEqual(has('скобки'));
+  expect(errs(withTajwid(tajwidSection([spot([0], 'الَّذِينَ يُؤْمِنُونَ بِالْغَيْبُ')])), surahs, tq())).toEqual(has('2:3'));
+});
+
+test('validate: the shared tajwid fixture is valid', () => {
+  const c = clone(course);
+  c.sections.push(tajwidFixture);
+  expect(errs(c)).toEqual([]);
 });

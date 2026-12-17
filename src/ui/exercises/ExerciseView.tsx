@@ -8,6 +8,7 @@ import { Match } from './Match';
 import { Speak } from './Speak';
 import { Write } from './Write';
 import { Passage } from './Passage';
+import { Spot } from './Spot';
 import { Feedback } from './Feedback';
 import type { ExResult } from './types';
 
@@ -28,6 +29,7 @@ export function ExerciseView({ item, lessonId, onAnswer, showHints }: {
     case 'speak': body = <Speak ex={ex} done={done} onResult={onResult} />; break;
     case 'write': body = <Write ex={ex} done={done} onResult={onResult} />; break;
     case 'passage': body = <Passage ex={ex} done={done} onResult={onResult} />; break;
+    case 'spot': body = <Spot ex={ex} done={done} onResult={onResult} />; break;
   }
   return (
     <div class="exercise">

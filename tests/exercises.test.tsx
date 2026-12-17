@@ -277,3 +277,49 @@ test('card examples from the Quran have no speak button', async () => {
   expect(document.querySelector('mark.ar-hl')!.textContent).toBe('رَ');
   noVoice();
 });
+
+const spot: Exercise = { kind: 'spot', prompt: 'Нажмите слово с идгамом с гунной', ar: 'مَنْ يَقُولُ آمَنَّا', ref: '2:8', answer: [0], explain: 'مَنْ يَقُولُ — нун перед ي.' };
+
+test('spot: picking exactly the right words is correct', () => {
+  const onAnswer = vi.fn();
+  wrap(<ExerciseView item={item(spot)} onAnswer={onAnswer} showHints={false} />);
+  const word = screen.getByRole('button', { name: 'مَنْ' });
+  fireEvent.click(word);
+  expect(word.getAttribute('aria-pressed')).toBe('true');
+  fireEvent.click(screen.getByRole('button', { name: 'Проверить' }));
+  expect(screen.getByText('Верно!')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Дальше' }));
+  expect(onAnswer).toHaveBeenCalledWith(true);
+});
+
+test('spot: a missed or extra word is wrong and marked', () => {
+  const two: Exercise = { ...spot, answer: [0, 1] } as Exercise;
+  const onAnswer = vi.fn();
+  wrap(<ExerciseView item={item(two)} onAnswer={onAnswer} showHints={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'مَنْ' }));
+  fireEvent.click(screen.getByRole('button', { name: 'آمَنَّا' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Проверить' }));
+  expect(screen.getByText('Неверно')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'مَنْ' }).classList.contains('right')).toBe(true);
+  expect(screen.getByRole('button', { name: 'آمَنَّا' }).classList.contains('wrong')).toBe(true);
+  expect(screen.getByRole('button', { name: 'يَقُولُ' }).classList.contains('missed')).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Дальше' }));
+  expect(onAnswer).toHaveBeenCalledWith(false);
+});
+
+test('spot: «Проверить» is disabled until a word is picked', () => {
+  wrap(<ExerciseView item={item(spot)} onAnswer={() => {}} showHints={false} />);
+  const check = screen.getByRole('button', { name: 'Проверить' }) as HTMLButtonElement;
+  expect(check.disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'يَقُولُ' }));
+  expect(check.disabled).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'يَقُولُ' }));
+  expect(check.disabled).toBe(true);
+});
+
+test('spot: Quran text is not voiced', async () => {
+  await arabicVoice();
+  wrap(<ExerciseView item={item(spot)} onAnswer={() => {}} showHints={false} />, { tts: true });
+  expect(screen.queryByTestId('speak')).toBeNull();
+  noVoice();
+});

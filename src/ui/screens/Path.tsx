@@ -8,7 +8,7 @@ import { go } from '../router';
 import { useAsync } from '../useAsync';
 import { Icon } from '../components/Icon';
 
-const TRACKS: [Track, string][] = [['reading', 'Чтение'], ['main', 'Основной'], ['quran', 'Коран']];
+const TRACKS: [Track, string][] = [['reading', 'Чтение'], ['main', 'Основной'], ['quran', 'Коран'], ['tajwid', 'Таджвид']];
 
 export function Path({ initialTrack }: { initialTrack?: Track }) {
   const { version } = useApp();

@@ -18,6 +18,8 @@ function arabicStrings(ex: Exercise): string[] {
       return [ex.ar];
     case 'passage':
       return [...ex.lines.map((l) => l.ar), ...ex.questions.flatMap((q) => q.options)];
+    case 'spot':
+      return [ex.ar];
   }
 }
 
@@ -165,6 +167,14 @@ function validateMarkup(sec: Section, lesson: Lesson, quran: QuranData, where: s
     const w = `${where}, упражнение ${i + 1}`;
     for (const s of arabicStrings(ex)) marked(w, s);
     if (tajwid && ex.kind === 'choice' && ex.ar) checkQuote(w, { ar: ex.ar, ref: ex.ref, uthmani: ex.uthmani }, quran, out);
+    if (ex.kind === 'spot') {
+      if (!tajwid) out.push(`${w}: упражнение «нажмите слова» разрешено только в разделе таджвида`);
+      if (/[[\]]/.test(ex.ar)) out.push(`${w}: в упражнении «нажмите слова» скобки подсветки не нужны`);
+      checkQuote(w, ex, quran, out);
+      const n = quranTokens(ex.ar).length;
+      for (const i of ex.answer) if (i >= n) out.push(`${w}: нет слова ${i} (слов ${n})`);
+      if (new Set(ex.answer).size !== ex.answer.length) out.push(`${w}: номера слов в ответе повторяются`);
+    }
   });
 }
 

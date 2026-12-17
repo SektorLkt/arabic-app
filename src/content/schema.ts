@@ -59,8 +59,19 @@ const PassageSchema = z.object({
     .min(1),
 });
 
+/** «Нажмите все слова, где…» (tajwid): `answer` holds 0-based indexes into quranTokens(ar). */
+const SpotSchema = z.object({
+  kind: z.literal('spot'),
+  prompt: z.string(),
+  ar: z.string(),
+  ref: VerseKeySchema,
+  uthmani: z.boolean().optional(),
+  answer: z.array(z.number().int().min(0)).min(1),
+  explain: z.string(),
+});
+
 export const ExerciseSchema = z.discriminatedUnion('kind', [
-  ChoiceSchema, TilesSchema, TypedSchema, MatchSchema, SpeakSchema, WriteSchema, PassageSchema,
+  ChoiceSchema, TilesSchema, TypedSchema, MatchSchema, SpeakSchema, WriteSchema, PassageSchema, SpotSchema,
 ]);
 
 export const LessonSchema = z.object({
@@ -111,6 +122,7 @@ export type Word = z.infer<typeof WordSchema>;
 export type ExplainCard = z.infer<typeof ExplainCardSchema>;
 export type Exercise = z.infer<typeof ExerciseSchema>;
 export type ChoiceEx = z.infer<typeof ChoiceSchema>;
+export type SpotEx = z.infer<typeof SpotSchema>;
 export type Lesson = z.infer<typeof LessonSchema>;
 export type Section = z.infer<typeof SectionSchema>;
 export interface Course { sections: Section[] }

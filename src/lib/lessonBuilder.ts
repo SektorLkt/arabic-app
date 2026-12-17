@@ -146,7 +146,7 @@ export function buildSectionTest(course: Course, sectionId: string, opts: { rng:
   const authored: QueueItem[] = section.lessons.flatMap((l) =>
     l.exercises
       .map((ex, i) => ({ key: `${l.id}#${i}`, ex, source: 'authored' as const }))
-      .filter((it) => ['choice', 'tiles', 'typed', 'passage'].includes(it.ex.kind))
+      .filter((it) => ['choice', 'tiles', 'typed', 'passage', 'spot'].includes(it.ex.kind))
       .filter((it) => opts.tts || !needsVoice(it.ex))
       .map((it) => {
         if (it.ex.kind !== 'choice' || it.ex.hint === undefined) return it;

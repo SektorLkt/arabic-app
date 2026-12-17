@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 // The narrowest common Android width: nothing may push the page sideways.
 test.use({ viewport: { width: 360, height: 740 } });
 
-for (const route of ['/', '/path', '/review', '/words', '/more', '/progress', '/settings', '/mistakes', '/test/r0', '/lesson/r0.1', '/lesson/q1.1', '/reader']) {
+for (const route of ['/', '/path', '/path/tajwid', '/review', '/words', '/more', '/progress', '/settings', '/mistakes', '/test/r0', '/lesson/r0.1', '/lesson/q1.1', '/reader']) {
   test(`no sideways overflow on #${route}`, async ({ page }) => {
     await page.goto(`/#${route}`);
     await page.waitForLoadState('networkidle');
@@ -15,7 +15,7 @@ for (const route of ['/', '/path', '/review', '/words', '/more', '/progress', '/
 }
 
 // Android "large font": the whole page's text grows; the layout must still fit.
-for (const route of ['/', '/path', '/review', '/words', '/more', '/progress', '/settings', '/mistakes', '/test/r0', '/lesson/r0.1', '/lesson/q1.1', '/reader']) {
+for (const route of ['/', '/path', '/path/tajwid', '/review', '/words', '/more', '/progress', '/settings', '/mistakes', '/test/r0', '/lesson/r0.1', '/lesson/q1.1', '/reader']) {
   test(`no sideways overflow on #${route} with a large system font`, async ({ page }) => {
     await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '150%'; }));
     await page.goto(`/#${route}`);

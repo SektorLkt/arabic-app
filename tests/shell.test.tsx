@@ -47,4 +47,5 @@ test('speak button shows a drawn speaker', () => {
 test('router: Path can open on a given track', () => {
   expect(parseHash('#/path/quran')).toEqual({ name: 'path', params: { track: 'quran' } });
   expect(parseHash('#/path')).toEqual({ name: 'path', params: {} });
+  expect(parseHash('#/path/tajwid')).toEqual({ name: 'path', params: { track: 'tajwid' } });
 });

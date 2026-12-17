@@ -5,7 +5,7 @@ export interface Route { name: string; params: Record<string, string> }
 const ROUTES: [RegExp, string, string[]][] = [
   [/^\/?$/, 'today', []],
   [/^\/path$/, 'path', []],
-  [/^\/path\/(reading|main|quran)$/, 'path', ['track']],
+  [/^\/path\/(reading|main|quran|tajwid)$/, 'path', ['track']],
   [/^\/lesson\/([^/]+)$/, 'lesson', ['id']],
   [/^\/test\/([^/]+)$/, 'test', ['sectionId']],
   [/^\/review$/, 'review', []],

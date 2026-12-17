@@ -1,6 +1,6 @@
 import { buildLessonQueue, buildSectionTest, wordExercise, poolFor } from '../src/lib/lessonBuilder';
 import { normalizeArabic } from '../src/lib/arabic';
-import { course, mainVocab } from './fixtures/course';
+import { course, mainVocab, tajwidSection } from './fixtures/course';
 import { seeded } from './helpers';
 import type { ChoiceEx } from '../src/content/schema';
 
@@ -112,4 +112,10 @@ test('authored listening exercises are skipped without a voice', () => {
   expect(noVoice.some((i) => i.key === 's1.1#4')).toBe(false);
   c.sections[1].testSize = 100;
   expect(buildSectionTest(c, 's1', { rng: seeded(1), tts: false }).some((i) => i.key === 's1.1#4')).toBe(false);
+});
+
+test('section test includes spot exercises', () => {
+  const c = { sections: [...course.sections, tajwidSection] };
+  const t = buildSectionTest(c, 't1', { rng: seeded(1), tts: false });
+  expect(t.map((i) => i.ex.kind).sort()).toEqual(['choice', 'spot']);
 });

@@ -1,5 +1,5 @@
 import { isSectionUnlocked, isLessonUnlocked, isSectionComplete, canTakeTest, nextLesson, lessonsRemaining } from '../src/lib/unlock';
-import { course } from './fixtures/course';
+import { course, tajwidSection } from './fixtures/course';
 import type { LessonProgress, TestProgress } from '../src/lib/repo';
 
 const lp = (id: string): LessonProgress => ({ lessonId: id, completedAt: '', bestScore: 1, attempts: 1 });
@@ -56,4 +56,12 @@ test('unknown lesson ids in progress are ignored', () => {
   expect(() => nextLesson(course, done('gone.1'), passed('gone'))).not.toThrow();
   expect(nextLesson(course, done('gone.1'), {})?.id).toBe('r0.1');
   expect(isSectionUnlocked(course, 'missing', {}, {})).toBe(false);
+});
+
+test('unlock: tajwid lessons stay out of «Продолжить» and the lessons count', () => {
+  const c = { sections: [...course.sections, tajwidSection] };
+  const all = done('r0.1', 's1.1', 's1.2', 's1.3', 's2.1');
+  expect(nextLesson(c, all, {})).toBeNull();
+  expect(lessonsRemaining(c, all, {})).toBe(0);
+  expect(isLessonUnlocked(c, 't1.1', {}, {})).toBe(true);
 });

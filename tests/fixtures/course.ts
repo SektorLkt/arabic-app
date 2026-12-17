@@ -76,6 +76,20 @@ export const quranSection: Section = {
   lessons: [lesson('q1.1', [], { surah: 112, exercises: [] })],
 };
 
+/** Tajwid section quoting the fixture's sura 112 (real Tanzil text). Kept out of `course`; screen tests add it. */
+export const tajwidSection: Section = {
+  id: 't1', track: 'tajwid', order: 1, title: 'Нун с сукуном и танвин', description: 'Четыре правила нуна',
+  vocab: [],
+  lessons: [{
+    id: 't1.1', title: 'Идгам без гунны', introduces: ['nun-idgham'], uses: ['letters'], words: [],
+    cards: [{ title: 'Идгам без гунны', body: 'Нун с сукуном перед ل сливается с ним.', examples: [{ ar: 'يَكُ[نْ لَ]هُ', ru: 'не был Ему', ref: '112:4' }] }],
+    exercises: [
+      { kind: 'choice', prompt: 'Какое правило?', ar: 'يَكُ[نْ لَ]هُ', ref: '112:4', options: ['изхар', 'идгам без гунны'], answer: 1, explain: 'Нун перед ل сливается без гунны.' },
+      { kind: 'spot', prompt: 'Нажмите слово, где нун сливается со следующей буквой', ar: 'وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ', ref: '112:4', answer: [1], explain: 'يَكُنْ لَهُ — идгам без гунны.' },
+    ],
+  }],
+};
+
 export const course: Course = { sections: [readingSection, mainSection1, mainSection2, quranSection] };
 
 export const surahs: Record<number, SurahStudy> = {

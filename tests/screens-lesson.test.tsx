@@ -165,6 +165,15 @@ test('lesson card: examples are a plate with Arabic and the translation', async 
   expect(ru.closest('.examples .example')).toBeTruthy();
 });
 
+test('Path has a fourth tab «Таджвид» listing the tajwid sections', async () => {
+  wrap(<Path initialTrack="tajwid" />);
+  const tabs = await screen.findAllByRole('tab');
+  expect(tabs.map((t) => t.textContent)).toEqual(['Чтение', 'Основной', 'Коран', 'Таджвид']);
+  expect(tabs[3].getAttribute('aria-selected')).toBe('true');
+  expect(await screen.findByRole('heading', { name: 'Нун с сукуном и танвин' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /^Урок t1\.1: Идгам без гунны$/ })).toBeTruthy();
+});
+
 test('Path opens on the tab it is given', async () => {
   wrap(<Path initialTrack="quran" />);
   expect((await screen.findByRole('tab', { name: 'Коран' })).getAttribute('aria-selected')).toBe('true');
