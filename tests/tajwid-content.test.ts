@@ -2,7 +2,7 @@ import { course } from '../src/content/index';
 import type { Exercise } from '../src/content/schema';
 import { plainAr } from '../src/lib/arabic';
 import { readingOf } from '../src/lib/translit';
-import { MIM_RULES, NUN_RULES, maddCount, mimRule, nunRule, spotWords } from './tajwid-rules';
+import { MIM_RULES, NUN_RULES, allahLam, maddCount, mimRule, nunRule, qalqala, raWeight, spotWords } from './tajwid-rules';
 
 test.each([
   ['مَ[نْ آ]مَنَ', 'изхар'],
@@ -32,6 +32,45 @@ test.each([
   ['قَا[لُوا إِ]نَّا', '4–5'],
   ['نَصْرُ [اللَّهِ]', '2'],
 ])('maddCount: %s → %s', (ar, want) => expect(maddCount(ar)).toBe(want));
+
+test.each([
+  ['[رَ]بِّ', false, 'твёрдая'],
+  ['كَفَ[رُ]وا', false, 'твёрдая'],
+  ['[رِ]زْقًا', false, 'мягкая'],
+  ['الْأَ[رْ]ضِ', false, 'твёрдая'],
+  ['تُ[رْ]جَعُونَ', false, 'твёрдая'],
+  ['فِ[رْ]عَوْنَ', false, 'мягкая'],
+  ['مِ[رْ]صَادًا', false, 'твёрдая'],
+  ['ا[رْ]جِعِي', false, 'твёрдая'],
+  ['وَالْفَجْ[رِ]', true, 'твёрдая'],
+  ['خَيْ[رٌ]', true, 'мягкая'],
+  ['حِجْ[رٍ]', true, 'мягкая'],
+])('raWeight: %s (stop %s) → %s', (ar, stop, want) => expect(raWeight(ar, stop)).toBe(want));
+
+test.each([
+  ['هُوَ ال[لَّ]هُ', 'твёрдый'],
+  ['نَصْرُ ال[لَّ]هِ', 'твёрдый'],
+  ['قَالُوا ال[لَّ]هُمَّ', 'твёрдый'],
+  ['بِسْمِ ال[لَّ]هِ', 'мягкий'],
+  ['الْحَمْدُ لِ[لَّ]هِ', 'мягкий'],
+  ['فِي ال[لَّ]هِ', 'мягкий'],
+  ['أَحَدٌ ال[لَّ]هُ', 'мягкий'],
+  ['ال[لَّ]هُ', 'твёрдый'],
+])('allahLam: %s → %s', (ar, want) => expect(allahLam(ar)).toBe(want));
+
+test.each([
+  ['يَ[جْ]عَلُونَ', false, 'да, лёгкая'],
+  ['الْفَلَ[قِ]', true, 'да, сильная'],
+  ['وَتَ[بَّ]', true, 'да, сильная'],
+  ['الْحَ[مْ]دُ', false, 'нет'],
+  ['نَعْ[بُ]دُ', false, 'нет'],
+  ['الْفَلَ[قِ]', false, 'нет'],
+])('qalqala: %s (stop %s) → %s', (ar, stop, want) => expect(qalqala(ar, stop)).toBe(want));
+
+test('spotWords finds the words with an always-heavy letter', () => {
+  expect(spotWords('اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ', 'есть всегда твёрдая буква')).toEqual([1, 2]);
+  expect(spotWords('قُلْ هُوَ اللَّهُ أَحَدٌ', 'есть всегда твёрдая буква')).toEqual([0]);
+});
 
 test('helpers return null when the highlight holds no such case', () => {
   expect(nunRule('[قَا]لَ')).toBeNull();
@@ -92,5 +131,18 @@ test('content: «Как читается?» answers match the tajwid reading', (
   const bad = choices.filter(({ ex }) => ex.prompt.startsWith('Как читается') && /[\u0400-\u04FF]/.test(ex.options[ex.answer]))
     .filter(({ ex }) => readingOf(plainAr(ex.ar!), { tajwid: true, pause: /остановк/.test(ex.prompt) }) !== ex.options[ex.answer])
     .map(({ where, ex }) => `${where}: ${ex.ar} — ${ex.options[ex.answer]}, генератор: ${readingOf(plainAr(ex.ar!), { tajwid: true, pause: /остановк/.test(ex.prompt) })}`);
+  expect(bad).toEqual([]);
+});
+
+test('content: ra, the lam of Allah and qalqala answers match the classifier', () => {
+  const judge = (ex: Choice) => {
+    const stop = /остановк/.test(ex.prompt);
+    if (ex.prompt.startsWith('Буква ра здесь')) return raWeight(ex.ar!, stop);
+    if (ex.prompt.startsWith('Лям в имени Аллаха')) return allahLam(ex.ar!);
+    if (ex.prompt.startsWith('Есть ли кальаля')) return qalqala(ex.ar!, stop);
+    return ex.options[ex.answer];
+  };
+  const bad = choices.filter(({ ex }) => judge(ex) !== ex.options[ex.answer])
+    .map(({ where, ex }) => `${where}: ${ex.ar} — ${ex.options[ex.answer]}, по правилам ${judge(ex)}`);
   expect(bad).toEqual([]);
 });

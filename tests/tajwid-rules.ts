@@ -14,6 +14,8 @@ const VOWELS = [FATHA, DAMMA, KASRA, ...TANWIN];
 const THROAT = new Set(['ء', 'أ', 'إ', 'ؤ', 'ئ', 'آ', 'ه', 'ع', 'ح', 'غ', 'خ']);
 const HAMZA = new Set(['ء', 'أ', 'إ', 'ؤ', 'ئ', 'آ']);
 const QALQALA = new Set(['ق', 'ط', 'ب', 'ج', 'د']);
+/** The seven always-heavy letters (isti'la): خُصَّ ضَغْطٍ قِظْ. */
+const HEAVY = new Set(['خ', 'ص', 'ض', 'غ', 'ط', 'ق', 'ظ']);
 const isMark = (c: string) => /[\u064B-\u065F\u0670\u06D6-\u06ED\u08F0-\u08F2]/.test(c);
 
 interface U { ch: string; marks: string[]; word: number; hl: boolean }
@@ -132,6 +134,7 @@ export function spotWords(ar: string, rule: string): number[] | null {
         : rule === 'кальаля' ? (xs, i) => (QALQALA.has(xs[i].ch) && has(xs[i], SUKUN) ? 'кальаля' : null)
           : rule === 'гунна' ? (xs, i) => ('نم'.includes(xs[i].ch) && has(xs[i], SHADDA) ? 'гунна' : null)
             : MADD_SPOT[rule] ? (xs, i) => (maddAt(xs, i) === MADD_SPOT[rule] ? rule : null)
+              : rule === 'есть всегда твёрдая буква' ? (xs, i) => (HEAVY.has(xs[i].ch) ? rule : null)
               : null;
   if (!at) return null;
   // Words as quranTokens counts them: stand-alone pause signs are not words.
@@ -140,4 +143,55 @@ export function spotWords(ar: string, rule: string): number[] | null {
   us.forEach((_, i) => { if (at(us, i) === rule) words.add(us[i].word); });
   if (tokens.length !== new Set(us.map((u) => u.word)).size) return null;
   return [...words].sort((a, b) => a - b);
+}
+
+const UP = [FATHA, DAMMA, '\u064B', '\u064C', '\u08F0', '\u08F1'];
+const DOWN = [KASRA, '\u064D', '\u08F2'];
+
+/** Ra: heavy with fatha or damma, light with kasra; without a vowel (sukun, or the last letter at a stop) the letter before decides. */
+function raAt(us: U[], i: number, stop: boolean): 'твёрдая' | 'мягкая' | null {
+  const u = us[i];
+  if (u.ch !== 'ر') return null;
+  if (!(stop && i === us.length - 1)) {
+    if (UP.some((m) => has(u, m))) return 'твёрдая';
+    if (DOWN.some((m) => has(u, m))) return 'мягкая';
+  }
+  for (let j = i - 1; j >= 0; j--) {
+    const p = us[j];
+    if (isWasl(us, j)) return 'твёрдая'; // the kasra of a wasl alif is not the word's own
+    if (p.ch === 'ي' && vowelless(p)) return 'мягкая';
+    if (UP.some((m) => has(p, m))) return 'твёрдая';
+    if (has(p, KASRA)) {
+      const n = us[i + 1];
+      return n && n.word === u.word && HEAVY.has(n.ch) ? 'твёрдая' : 'мягкая';
+    }
+  }
+  return 'твёрдая'; // reading starts on it after a wasl alif
+}
+
+export const raWeight = (ar: string, stop = false) => firstIn(ar, (us, i) => raAt(us, i, stop));
+
+/** The lam of the name Allah: light after a kasra (or a tanwin, which takes a kasra before the wasl), otherwise heavy. */
+function lamAt(us: U[], i: number): 'твёрдый' | 'мягкий' | null {
+  const u = us[i], h = us[i + 1], p0 = us[i - 1];
+  if (u.ch !== 'ل' || !has(u, SHADDA) || h?.ch !== 'ه' || h.word !== u.word || p0?.ch !== 'ل' || p0.word !== u.word) return null;
+  for (let j = i - 1; j >= 0; j--) {
+    const p = us[j];
+    if (p.word !== u.word && hasTanwin(p)) return 'мягкий';
+    if (DOWN.some((m) => has(p, m))) return 'мягкий';
+    if (UP.some((m) => has(p, m))) return 'твёрдый';
+  }
+  return 'твёрдый';
+}
+
+export const allahLam = (ar: string) => firstIn(ar, lamAt);
+
+/** Qalqala of the first highlighted letter: strong on the last letter at a stop, light with a sukun, otherwise none. */
+export function qalqala(ar: string, stop = false): 'нет' | 'да, лёгкая' | 'да, сильная' | null {
+  const us = parse(ar);
+  const i = us.findIndex((u) => u.hl);
+  if (i < 0) return null;
+  if (!QALQALA.has(us[i].ch)) return 'нет';
+  if (stop && i === us.length - 1) return 'да, сильная';
+  return has(us[i], SUKUN) ? 'да, лёгкая' : 'нет';
 }
