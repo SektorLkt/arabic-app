@@ -350,3 +350,4 @@ input[type=range], input[type=checkbox] { accent-color: var(--primary); }
 .voice-items li + li { margin-top: 4px; }
 .voice-others summary { cursor: pointer; color: var(--muted); }
 .voice-note { margin: 0; }
+.backup-date { margin-bottom: 0; }

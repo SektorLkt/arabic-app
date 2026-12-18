@@ -108,8 +108,8 @@ export function Settings() {
           Прогресс хранится только на этом устройстве. Делайте резервную копию, чтобы не потерять его и чтобы перенести на другое устройство.
         </p>
         {data && (
-          <p class="small" style={{ margin: 0 }}>
-            {lastBackup ? `Последняя копия: ${formatBackupDate(lastBackup)}` : 'Копий ещё не было'}
+          <p class="small backup-date">
+            {lastBackup ? <>Последняя копия: <b>{formatBackupDate(lastBackup)}</b></> : 'Копий ещё не было'}
           </p>
         )}
         {share && (

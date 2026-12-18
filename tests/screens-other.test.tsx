@@ -275,6 +275,8 @@ describe('a copy of progress', () => {
   const canShare = (share: () => Promise<void>) =>
     Object.assign(navigator, { share, canShare: (d: { files?: File[] }) => !!d.files?.length });
   const today = () => formatBackupDate(new Date().toISOString());
+  /** The «Последняя копия» line as the user reads it (the date is in bold). */
+  const copyLine = (text: string) => screen.findByText((_, el) => el?.tagName === 'P' && el.textContent === text);
   const threeLessons = async () => {
     for (const id of ['r0.1', 'r0.2', 'r0.3']) await saveLessonResult(id, 1, past);
   };
@@ -284,7 +286,7 @@ describe('a copy of progress', () => {
     expect(await screen.findByText('Копий ещё не было')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Отправить копию' })).toBeNull();
     click('Сохранить прогресс в файл');
-    expect(await screen.findByText(`Последняя копия: ${today()}`)).toBeTruthy();
+    expect(await copyLine(`Последняя копия: ${today()}`)).toBeTruthy();
   });
 
   test('settings: a phone that can share files sends the copy; a closed sheet changes nothing', async () => {
@@ -297,7 +299,7 @@ describe('a copy of progress', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     closed = false;
     click('Отправить копию');
-    expect(await screen.findByText(`Последняя копия: ${today()}`)).toBeTruthy();
+    expect(await copyLine(`Последняя копия: ${today()}`)).toBeTruthy();
   });
 
   test('settings: a failed share says to save a file instead', async () => {
@@ -318,7 +320,7 @@ describe('a copy of progress', () => {
     await markBackup(past);
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     wrap(<Settings />);
-    expect(await screen.findByText(`Последняя копия: ${formatBackupDate(past.toISOString())}`)).toBeTruthy();
+    expect(await copyLine(`Последняя копия: ${formatBackupDate(past.toISOString())}`)).toBeTruthy();
     const input = screen.getByLabelText('Загрузить из файла') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File([old], 'arabic-backup.txt', { type: 'text/plain' })] } });
     expect(await screen.findByText('Копий ещё не было')).toBeTruthy();
