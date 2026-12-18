@@ -32,7 +32,7 @@ test('reading: lessons 3–7 have a typed exercise that checks harakat', () => {
 const section = (id: string) => course.sections.find((s) => s.id === id);
 const kinds = (id: string) => section(id)!.lessons.flatMap((l) => l.exercises.map((e) => e.kind));
 
-test.each(['s1', 's2', 's6', 's7'])('main %s: 5 lessons of 5–8 words, at least 1 dialogue and 2 speaking exercises', (id) => {
+test.each(['s1', 's2', 's6', 's7', 's8'])('main %s: 5 lessons of 5–8 words, at least 1 dialogue and 2 speaking exercises', (id) => {
   const s = section(id);
   expect(s?.track).toBe('main');
   expect(s!.lessons).toHaveLength(5);
@@ -60,6 +60,7 @@ test.each([
   ['s5', ['idafa', 'suffix-1-2', 'suffix-3', 'indi']],
   ['s6', ['past-3sg', 'root', 'past-1-2sg', 'object', 'past-plural', 'past-negation', 'question-madha']],
   ['s7', ['present-3sg', 'present-1-2sg', 'present-plural', 'present-vowel', 'present-negation', 'future']],
+  ['s8', ['plural-masc', 'plural-fem', 'plural-broken', 'agreement-plural', 'demonstrative-plural', 'dual']],
 ])('main %s: 5 lessons of 5–8 words that explain its rules', (id, rules) => {
   const s = section(id as string);
   expect(s?.track).toBe('main');
@@ -69,6 +70,33 @@ test.each([
     expect(l.words.length, l.id).toBeLessThanOrEqual(8);
   }
   for (const r of rules as string[]) expect(introduced(id as string), r).toContain(r);
+});
+
+/** Sections written for speaking and listening (s8 on): heard and spoken phrases in every lesson, a long dialogue. */
+const SPOKEN = ['s8'];
+const words = (s: string) => s.trim().split(/\s+/).length;
+
+test.each(SPOKEN)('main %s: every lesson has a heard phrase, a spoken phrase, and stays full without a voice', (id) => {
+  for (const l of section(id)!.lessons) {
+    expect(l.exercises.some((ex) => heardOnly(ex) && ex.kind === 'choice' && words(ex.audio!) >= 2), `${l.id}: фраза на слух`).toBe(true);
+    expect(l.exercises.some((ex) => ex.kind === 'speak'), `${l.id}: скажите вслух`).toBe(true);
+    expect(l.exercises.filter((ex) => !heardOnly(ex)).length, `${l.id}: без голоса`).toBeGreaterThanOrEqual(4);
+  }
+});
+
+test.each(SPOKEN)('main %s: the dialogue lesson has 8–10 lines and 3–4 questions', (id) => {
+  const passage = section(id)!.lessons[4].exercises.find((ex) => ex.kind === 'passage');
+  expect(passage?.kind).toBe('passage');
+  if (passage?.kind !== 'passage') return;
+  expect(passage.lines.length).toBeGreaterThanOrEqual(8);
+  expect(passage.lines.length).toBeLessThanOrEqual(10);
+  expect(passage.questions.length).toBeGreaterThanOrEqual(3);
+  expect(passage.questions.length).toBeLessThanOrEqual(4);
+});
+
+test.each(SPOKEN)('main %s: nouns carry their plural or singular', (id) => {
+  const missing = section(id)!.vocab.filter((w) => w.ar.endsWith('\u064C') && !/(мн|ед)\. ч\.: /.test(w.note ?? '')).map((w) => w.id);
+  expect(missing).toEqual([]);
 });
 
 /** Every string inside a JSON-like value. */

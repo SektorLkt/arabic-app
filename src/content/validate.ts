@@ -149,7 +149,7 @@ function validateLesson(sec: Section, lesson: Lesson, vocab: Map<string, unknown
   });
 }
 
-/** Highlight brackets (tajwid only, balanced) and verse references of quoted examples. */
+/** Highlight brackets (tajwid only, balanced) and verse references of quoted examples (any track that gives a ref). */
 function validateMarkup(sec: Section, lesson: Lesson, quran: QuranData, where: string, out: string[]) {
   const tajwid = sec.track === 'tajwid';
   const marked = (w: string, s: string) => {
@@ -160,13 +160,13 @@ function validateMarkup(sec: Section, lesson: Lesson, quran: QuranData, where: s
   lesson.cards.forEach((card) =>
     (card.examples ?? []).forEach((e) => {
       marked(`${where} (пример)`, e.ar);
-      if (tajwid) checkQuote(`${where} (пример)`, e, quran, out);
+      if (tajwid || e.ref) checkQuote(`${where} (пример)`, e, quran, out);
     }),
   );
   lesson.exercises.forEach((ex, i) => {
     const w = `${where}, упражнение ${i + 1}`;
     for (const s of arabicStrings(ex)) marked(w, s);
-    if (tajwid && ex.kind === 'choice' && ex.ar) checkQuote(w, { ar: ex.ar, ref: ex.ref, uthmani: ex.uthmani }, quran, out);
+    if (ex.kind === 'choice' && ex.ar && (tajwid || ex.ref)) checkQuote(w, { ar: ex.ar, ref: ex.ref, uthmani: ex.uthmani }, quran, out);
     if (ex.kind === 'spot') {
       if (!tajwid) out.push(`${w}: упражнение «нажмите слова» разрешено только в разделе таджвида`);
       if (/[[\]]/.test(ex.ar)) out.push(`${w}: в упражнении «нажмите слова» скобки подсветки не нужны`);

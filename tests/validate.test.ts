@@ -187,3 +187,17 @@ test('validate: the shared tajwid fixture is valid', () => {
   c.sections.push(tajwidFixture);
   expect(errs(c)).toEqual([]);
 });
+
+test('validate: a main-track card example with a ref must match its verse', () => {
+  const q = clone(quran);
+  q.verses['112:3'] = { ar: 'لَمْ يَلِدْ وَلَمْ يُولَدْ', ru: 'Он не родил и не был рожден' };
+  const withExample = (ex: { ar: string; ru: string; ref?: string }) => {
+    const c = clone(course);
+    c.sections[1].lessons[0].cards = [{ title: 'لَمْ', body: 'Не сделал.', examples: [ex] }];
+    return c;
+  };
+  expect(errs(withExample({ ar: 'لَمْ يَلِدْ', ru: 'не родил', ref: '112:3' }), surahs, q)).toEqual([]);
+  expect(errs(withExample({ ar: 'لَمْ يَلِدُ', ru: 'не родил', ref: '112:3' }), surahs, q)).toEqual(has('112:3'));
+  expect(errs(withExample({ ar: 'لَمْ يَلِدْ', ru: 'не родил', ref: '9:999' }), surahs, q)).toEqual(has('аят 9:999 не найден'));
+  expect(errs(withExample({ ar: 'لَمْ يَكْتُبْ', ru: 'не написал' }), surahs, q)).toEqual([]);
+});
