@@ -32,7 +32,7 @@ test('reading: lessons 3–7 have a typed exercise that checks harakat', () => {
 const section = (id: string) => course.sections.find((s) => s.id === id);
 const kinds = (id: string) => section(id)!.lessons.flatMap((l) => l.exercises.map((e) => e.kind));
 
-test.each(['s1', 's2', 's6', 's7', 's8'])('main %s: 5 lessons of 5–8 words, at least 1 dialogue and 2 speaking exercises', (id) => {
+test.each(['s1', 's2', 's6', 's7', 's8', 's9'])('main %s: 5 lessons of 5–8 words, at least 1 dialogue and 2 speaking exercises', (id) => {
   const s = section(id);
   expect(s?.track).toBe('main');
   expect(s!.lessons).toHaveLength(5);
@@ -61,6 +61,7 @@ test.each([
   ['s6', ['past-3sg', 'root', 'past-1-2sg', 'object', 'past-plural', 'past-negation', 'question-madha']],
   ['s7', ['present-3sg', 'present-1-2sg', 'present-plural', 'present-vowel', 'present-negation', 'future']],
   ['s8', ['plural-masc', 'plural-fem', 'plural-broken', 'agreement-plural', 'demonstrative-plural', 'dual']],
+  ['s9', ['imperative', 'prohibition', 'negation-lam', 'negation-lan', 'subjunctive-an', 'laysa']],
 ])('main %s: 5 lessons of 5–8 words that explain its rules', (id, rules) => {
   const s = section(id as string);
   expect(s?.track).toBe('main');
@@ -73,7 +74,7 @@ test.each([
 });
 
 /** Sections written for speaking and listening (s8 on): heard and spoken phrases in every lesson, a long dialogue. */
-const SPOKEN = ['s8'];
+const SPOKEN = ['s8', 's9'];
 const words = (s: string) => s.trim().split(/\s+/).length;
 
 test.each(SPOKEN)('main %s: every lesson has a heard phrase, a spoken phrase, and stays full without a voice', (id) => {
