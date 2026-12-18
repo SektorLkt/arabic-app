@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { currentVoice, listVoices, onVoicesChanged, speak, type VoiceInfo } from '../../lib/tts';
+import { listVoices, onVoicesChanged, speak, type VoiceInfo } from '../../lib/tts';
 import { useApp } from '../state';
 
 const TEST_WORD = 'مَرْحَبًا';
@@ -14,7 +14,7 @@ function Items({ voices, label }: { voices: VoiceInfo[]; label?: string }) {
 
 /** The voices the browser reports, a choice of voice and a test phrase: shows the user why there is no sound. */
 export function VoiceList() {
-  const { settings, setSettings, tts } = useApp();
+  const { settings, setSettings, tts, ttsVoice } = useApp();
   const [voices, setVoices] = useState(listVoices);
   useEffect(() => onVoicesChanged(() => setVoices(listVoices())), []);
 
@@ -30,7 +30,6 @@ export function VoiceList() {
   const others = voices.filter((v) => !v.arabic);
   const saved = settings.voiceURI;
   const savedFound = !saved || voices.some((v) => v.uri === saved);
-  const current = tts ? currentVoice() : null;
   return (
     <div class="voice-list">
       <p class="small voice-list-title">Голоса на этом устройстве</p>
@@ -55,7 +54,7 @@ export function VoiceList() {
         </select>
       </label>
       {!savedFound && <p class="small" role="status">Выбранный голос больше не найден — голос выбирается автоматически.</p>}
-      {current && <p class="small">Сейчас говорит: {current.name}</p>}
+      {tts && ttsVoice && <p class="small">Сейчас говорит: {ttsVoice}</p>}
       {tts && <button type="button" class="btn secondary" onClick={() => speak(TEST_WORD, settings.ttsRate)}>Проверить голос</button>}
     </div>
   );

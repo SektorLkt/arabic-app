@@ -2,13 +2,15 @@ import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_SETTINGS, getSettings, saveSettings, type Settings } from '../lib/repo';
-import { initTts, onVoicesChanged } from '../lib/tts';
+import { currentVoice, initTts, onVoicesChanged } from '../lib/tts';
 import { recognitionAvailable } from '../lib/speech';
 
 export interface AppState {
   settings: Settings;
   setSettings(s: Settings): Promise<void>;
   tts: boolean;
+  /** Name of the voice that speaks now; '' without one. */
+  ttsVoice: string;
   /** False until the first search for an Arabic voice has finished. */
   ttsChecked: boolean;
   /** Looks for an Arabic voice again (after the user installed one); resolves with the result. */
@@ -20,7 +22,7 @@ export interface AppState {
 }
 
 export const AppContext = createContext<AppState>({
-  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, ttsChecked: false, recheckTts: async () => false, recog: false, refresh: () => {}, version: 0,
+  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, ttsVoice: '', ttsChecked: false, recheckTts: async () => false, recog: false, refresh: () => {}, version: 0,
 });
 
 export const useApp = () => useContext(AppContext);
@@ -28,6 +30,7 @@ export const useApp = () => useContext(AppContext);
 export function AppProvider({ children }: { children: ComponentChildren }) {
   const [settings, setState] = useState<Settings>(DEFAULT_SETTINGS);
   const [tts, setTts] = useState(false);
+  const [ttsVoice, setTtsVoice] = useState('');
   const [ttsChecked, setTtsChecked] = useState(false);
   const [version, setVersion] = useState(0);
   const hasVoice = useRef(false);
@@ -38,6 +41,7 @@ export function AppProvider({ children }: { children: ComponentChildren }) {
     const ok = await initTts(2000, voiceUri.current);
     hasVoice.current = ok;
     setTts(ok);
+    setTtsVoice(currentVoice()?.name ?? '');
     setTtsChecked(true);
     return ok;
   }, []);
@@ -72,7 +76,7 @@ export function AppProvider({ children }: { children: ComponentChildren }) {
     document.documentElement.style.setProperty('--ar-scale', String(settings.fontScale));
   }, [settings.fontScale]);
   return (
-    <AppContext.Provider value={{ settings, setSettings, tts, ttsChecked, recheckTts, recog: recognitionAvailable(), refresh, version }}>
+    <AppContext.Provider value={{ settings, setSettings, tts, ttsVoice, ttsChecked, recheckTts, recog: recognitionAvailable(), refresh, version }}>
       {children}
     </AppContext.Provider>
   );

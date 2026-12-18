@@ -10,7 +10,7 @@ import { quran, quranSection } from './fixtures/course';
 vi.mock('../src/content/index', () => import('./fixtures/content'));
 afterEach(cleanup);
 
-const state: AppState = { settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: true, recog: true, refresh: () => {}, version: 0, ttsChecked: true, recheckTts: async () => false };
+const state: AppState = { settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: true, recog: true, refresh: () => {}, version: 0, ttsChecked: true, recheckTts: async () => false, ttsVoice: '' };
 const wrap = (ui: ComponentChildren) => render(<AppContext.Provider value={state}>{ui}</AppContext.Provider>);
 
 test('renders every ayah with aligned word glosses', () => {

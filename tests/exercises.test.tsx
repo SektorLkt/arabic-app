@@ -20,7 +20,7 @@ vi.mock('../src/lib/speech', async (orig) => ({ ...(await orig<typeof import('..
 beforeEach(freshDb);
 
 const state = (o: Partial<AppState> = {}): AppState => ({
-  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, recog: false, refresh: () => {}, version: 0, ttsChecked: true, recheckTts: async () => false, ...o,
+  settings: DEFAULT_SETTINGS, setSettings: async () => {}, tts: false, recog: false, refresh: () => {}, version: 0, ttsChecked: true, recheckTts: async () => false, ttsVoice: '', ...o,
 });
 const wrap = (ui: ComponentChildren, o: Partial<AppState> = {}) => render(<AppContext.Provider value={state(o)}>{ui}</AppContext.Provider>);
 const item = (ex: Exercise): QueueItem => ({ key: 'l#0', ex, source: 'authored' });
