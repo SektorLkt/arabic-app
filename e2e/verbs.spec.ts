@@ -5,7 +5,7 @@ const load = (id: string) =>
   JSON.parse(readFileSync(new URL(`../src/content/main/${id}.json`, import.meta.url), 'utf8')) as {
     lessons: { id: string; cards: unknown[]; words: string[] }[];
   };
-const lessons = [...load('s6').lessons, ...load('s7').lessons];
+const lessons = ['s6', 's7', 's8', 's9'].flatMap((id) => load(id).lessons);
 const step = (page: Page) => page.getByRole('button', { name: /^(Дальше|К словам|К упражнениям)$/ });
 
 for (const l of lessons) {
