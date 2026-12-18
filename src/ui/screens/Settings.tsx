@@ -12,6 +12,7 @@ import { downloadText } from '../download';
 import { canShareBackup, saveBackup } from '../backupActions';
 import { Icon } from '../components/Icon';
 import { VoiceHelp } from '../components/VoiceHelp';
+import { VoiceList } from '../components/VoiceList';
 
 function NumberField({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange(v: number): void }) {
   return (
@@ -98,6 +99,7 @@ export function Settings() {
             <VoiceHelp />
           </>
         )}
+        <VoiceList />
       </div>
 
       <h2>Прогресс и данные</h2>

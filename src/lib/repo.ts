@@ -13,9 +13,11 @@ export interface Settings {
   useOwnKeyboard: boolean;
   /** The Today card about installing an Arabic voice was hidden. */
   voiceHintHidden: boolean;
+  /** The voice the user chose in Settings; '' picks the best Arabic voice automatically. */
+  voiceURI: string;
 }
 export const DEFAULT_SETTINGS: Settings = {
-  newPerDay: 10, maxReviews: 200, dailyLessons: 1, fontScale: 1, ttsRate: 0.85, useOwnKeyboard: true, voiceHintHidden: false,
+  newPerDay: 10, maxReviews: 200, dailyLessons: 1, fontScale: 1, ttsRate: 0.85, useOwnKeyboard: true, voiceHintHidden: false, voiceURI: '',
 };
 export interface LessonProgress { lessonId: string; completedAt: string; bestScore: number; attempts: number }
 export interface TestProgress { sectionId: string; best: number; passed: boolean; at: string }

@@ -2,7 +2,7 @@ import { createContext } from 'preact';
 import type { ComponentChildren } from 'preact';
 import { useCallback, useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { DEFAULT_SETTINGS, getSettings, saveSettings, type Settings } from '../lib/repo';
-import { initTts } from '../lib/tts';
+import { initTts, onVoicesChanged } from '../lib/tts';
 import { recognitionAvailable } from '../lib/speech';
 
 export interface AppState {
@@ -31,24 +31,39 @@ export function AppProvider({ children }: { children: ComponentChildren }) {
   const [ttsChecked, setTtsChecked] = useState(false);
   const [version, setVersion] = useState(0);
   const hasVoice = useRef(false);
+  const voiceUri = useRef('');
+  /** Set once the user changes a setting, so the saved settings loading late cannot undo it. */
+  const changed = useRef(false);
   const recheckTts = useCallback(async () => {
-    const ok = await initTts();
+    const ok = await initTts(2000, voiceUri.current);
     hasVoice.current = ok;
     setTts(ok);
     setTtsChecked(true);
     return ok;
   }, []);
   useEffect(() => {
-    getSettings().then(setState).catch(() => {});
-    void recheckTts();
+    getSettings().then((s) => { if (!changed.current) setState(s); }).catch(() => {});
     // Back from the phone's settings: the voice may have been installed meanwhile.
     const onShow = () => {
       if (document.visibilityState === 'visible' && !hasVoice.current) void recheckTts();
     };
     document.addEventListener('visibilitychange', onShow);
-    return () => document.removeEventListener('visibilitychange', onShow);
+    // Some phones report their voices late, after the first search has given up.
+    const off = onVoicesChanged(() => {
+      if (!hasVoice.current) void recheckTts();
+    });
+    return () => {
+      document.removeEventListener('visibilitychange', onShow);
+      off();
+    };
   }, []);
+  // The first search, and a new one whenever the user picks another voice.
+  useEffect(() => {
+    voiceUri.current = settings.voiceURI;
+    void recheckTts();
+  }, [settings.voiceURI]);
   const setSettings = useCallback(async (s: Settings) => {
+    changed.current = true;
     setState(s);
     await saveSettings(s);
   }, []);

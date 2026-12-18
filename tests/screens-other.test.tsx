@@ -13,6 +13,7 @@ import {
   listCustomWords, getSettings, saveSettings, getBackupInfo, markBackup,
 } from '../src/lib/repo';
 import { exportAll, formatBackupDate } from '../src/lib/backup';
+import { currentVoice } from '../src/lib/tts';
 import { gradeCard, newCard } from '../src/lib/srs';
 import type { QueueItem } from '../src/lib/types';
 import { freshDb } from './helpers';
@@ -351,5 +352,87 @@ describe('a copy of progress', () => {
     click(await screen.findByRole('button', { name: 'Отправить копию' }).then((b) => b.textContent!));
     await waitFor(() => expect(screen.queryByText('Сохраните копию прогресса')).toBeNull());
     expect((await getBackupInfo()).lastBackup).toBeTruthy();
+  });
+});
+
+describe('voices on this device', () => {
+  type V = { lang: string; name: string; voiceURI?: string };
+  /** A speech engine that reports `list` and can report new voices later. */
+  function deviceVoices(list: V[]) {
+    let voices = list;
+    let listeners: (() => void)[] = [];
+    const spoken: { text: string; voice: V | null }[] = [];
+    (globalThis as unknown as { speechSynthesis: unknown }).speechSynthesis = {
+      getVoices: () => voices,
+      addEventListener: (_: string, f: () => void) => listeners.push(f),
+      removeEventListener: (_: string, f: () => void) => { listeners = listeners.filter((l) => l !== f); },
+      cancel: () => {}, speak: (u: { text: string; voice: V | null }) => spoken.push(u),
+    };
+    (globalThis as unknown as { SpeechSynthesisUtterance: unknown }).SpeechSynthesisUtterance = class {
+      voice: V | null = null; lang = ''; rate = 1;
+      constructor(public text: string) {}
+    };
+    return { spoken, arrive: (v: V[]) => { voices = v; listeners.forEach((f) => f()); } };
+  }
+  const sa = { lang: 'ar-SA', name: 'Google العربية', voiceURI: 'sa-uri' };
+  const eg = { lang: 'ar-EG', name: 'Arabic Egypt', voiceURI: 'eg-uri' };
+  const en = { lang: 'en-US', name: 'Google US English', voiceURI: 'en-uri' };
+
+  test('settings: lists the Arabic voices and folds the others away', async () => {
+    deviceVoices([sa, en]);
+    render(<AppProvider><Settings /></AppProvider>);
+    const arabic = await screen.findByRole('list', { name: 'Арабские голоса' });
+    expect(arabic.textContent).toContain('Google العربية');
+    expect(arabic.textContent).not.toContain('Google US English');
+    expect(screen.getByText('Другие голоса: 1').closest('details')!.textContent).toContain('Google US English');
+    expect(await screen.findByText('Сейчас говорит: Google العربية')).toBeTruthy();
+  });
+
+  test('settings: says so when the browser reports no voices at all', async () => {
+    deviceVoices([]);
+    wrap(<Settings />);
+    expect(await screen.findByText(/Браузер не сообщил ни одного голоса/)).toBeTruthy();
+    expect(screen.queryByLabelText('Голос для озвучки')).toBeNull();
+  });
+
+  test('settings: a browser without speech synthesis is told to open Chrome', async () => {
+    wrap(<Settings />);
+    expect(await screen.findByText(/не умеет озвучивать текст/)).toBeTruthy();
+  });
+
+  test('settings: the chosen voice is saved, and «Проверить голос» says مَرْحَبًا with it', async () => {
+    const { spoken } = deviceVoices([sa, eg, en]);
+    render(<AppProvider><Settings /></AppProvider>);
+    const select = (await screen.findByLabelText('Голос для озвучки')) as HTMLSelectElement;
+    expect(select.value).toBe('');
+    fireEvent.change(select, { target: { value: 'eg-uri' } });
+    await waitFor(async () => expect((await getSettings()).voiceURI).toBe('eg-uri'));
+    await waitFor(() => expect(currentVoice()?.name).toBe('Arabic Egypt'));
+    click('Проверить голос');
+    expect(spoken.at(-1)).toMatchObject({ text: 'مَرْحَبًا' });
+    expect(spoken.at(-1)!.voice?.name).toBe('Arabic Egypt');
+  });
+
+  test('settings: a saved voice that is gone falls back to the automatic choice', async () => {
+    await saveSettings({ ...DEFAULT_SETTINGS, voiceURI: 'gone' });
+    deviceVoices([sa]);
+    render(<AppProvider><Settings /></AppProvider>);
+    expect(await screen.findByText(/Выбранный голос больше не найден/)).toBeTruthy();
+    expect((screen.getByLabelText('Голос для озвучки') as HTMLSelectElement).value).toBe('');
+    expect(screen.getByText('Арабский голос найден')).toBeTruthy();
+  });
+
+  test('the app finds a voice the phone reports after the first search gave up', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true });
+    try {
+      const phone = deviceVoices([]);
+      render(<AppProvider><Today /></AppProvider>);
+      await vi.advanceTimersByTimeAsync(2100);
+      await screen.findByRole('heading', { name: 'Включите арабский голос' });
+      phone.arrive([en, sa]);
+      await waitFor(() => expect(hint()).toBeNull());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -341,3 +341,12 @@ input[type=range], input[type=checkbox] { accent-color: var(--primary); }
 .voice-missing { margin: 0 0 12px; color: var(--ink); font-weight: 700; }
 .voice-actions { display: grid; gap: 10px; }
 .voice-actions .btn { min-height: 48px; font-size: 1rem; margin-bottom: 5px; }
+
+/* Settings: the voices the browser reports */
+.voice-list { border-top: 1px solid var(--line); padding-top: 12px; }
+.voice-list > * + * { margin-top: 10px; }
+.voice-list-title { margin: 0; font-weight: 800; }
+.voice-items { margin: 4px 0 0; padding-inline-start: 1.2em; }
+.voice-items li + li { margin-top: 4px; }
+.voice-others summary { cursor: pointer; color: var(--muted); }
+.voice-note { margin: 0; }
