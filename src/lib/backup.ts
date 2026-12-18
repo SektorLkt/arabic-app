@@ -59,3 +59,36 @@ export async function importAll(b: BackupFile): Promise<void> {
 export function backupFileName(now: Date): string {
   return `arabic-backup-${localDay(now)}.json`;
 }
+
+/** When the last copy was saved or sent, and until when the Today reminder is put off (meta key `backup`). */
+export interface BackupInfo { lastBackup?: string; snoozedUntil?: string }
+
+const DAY = 86_400_000;
+/** The Today reminder shows after this many lessons, when no copy is newer than BACKUP_REMIND_DAYS. */
+export const BACKUP_MIN_LESSONS = 3;
+export const BACKUP_REMIND_DAYS = 14;
+/** «Позже» puts the reminder off for this many days. */
+export const BACKUP_SNOOZE_DAYS = 7;
+
+export function backupDue(now: Date, info: BackupInfo & { lessonsDone: number }): boolean {
+  if (info.lessonsDone < BACKUP_MIN_LESSONS) return false;
+  if (info.snoozedUntil && now.getTime() < Date.parse(info.snoozedUntil)) return false;
+  return !info.lastBackup || now.getTime() - Date.parse(info.lastBackup) >= BACKUP_REMIND_DAYS * DAY;
+}
+
+export function snoozeUntil(now: Date): string {
+  return new Date(now.getTime() + BACKUP_SNOOZE_DAYS * DAY).toISOString();
+}
+
+/** The copy as a file to send through the share sheet: plain text, since Chrome will not share a .json file. */
+export function backupShareFile(now: Date, text: string): File {
+  return new File([text], `arabic-backup-${localDay(now)}.txt`, { type: 'text/plain' });
+}
+
+const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+
+/** «11 декабря 2026». */
+export function formatBackupDate(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}

@@ -10,8 +10,9 @@ import { App } from '../src/app';
 import { AppContext, AppProvider, type AppState } from '../src/ui/state';
 import {
   DEFAULT_SETTINGS, allCards, putCards, addMistake, listMistakes, saveLessonResult, getLessonProgress, saveCustomWord, saveList,
-  listCustomWords, getSettings, saveSettings,
+  listCustomWords, getSettings, saveSettings, getBackupInfo, markBackup,
 } from '../src/lib/repo';
+import { exportAll, formatBackupDate } from '../src/lib/backup';
 import { gradeCard, newCard } from '../src/lib/srs';
 import type { QueueItem } from '../src/lib/types';
 import { freshDb } from './helpers';
@@ -257,4 +258,98 @@ test('today: a hidden voice card does not flash before saved settings reach the 
   wrap(<Today />);  // the app-wide settings are still the defaults here
   await screen.findByText('уроков 0 из 1');
   expect(hint()).toBeNull();
+});
+
+describe('a copy of progress', () => {
+  const nav = navigator as unknown as Record<string, unknown>;
+  const url = URL as unknown as Record<string, unknown>;
+  beforeEach(() => {
+    Object.assign(URL, { createObjectURL: () => 'blob:copy', revokeObjectURL: () => {} });
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    delete url.createObjectURL; delete url.revokeObjectURL; delete nav.share; delete nav.canShare;
+  });
+  const canShare = (share: () => Promise<void>) =>
+    Object.assign(navigator, { share, canShare: (d: { files?: File[] }) => !!d.files?.length });
+  const today = () => formatBackupDate(new Date().toISOString());
+  const threeLessons = async () => {
+    for (const id of ['r0.1', 'r0.2', 'r0.3']) await saveLessonResult(id, 1, past);
+  };
+
+  test('settings: no copy yet, then the date after saving a file', async () => {
+    wrap(<Settings />);
+    expect(await screen.findByText('Копий ещё не было')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Отправить копию' })).toBeNull();
+    click('Сохранить прогресс в файл');
+    expect(await screen.findByText(`Последняя копия: ${today()}`)).toBeTruthy();
+  });
+
+  test('settings: a phone that can share files sends the copy; a closed sheet changes nothing', async () => {
+    let closed = true;
+    canShare(async () => { if (closed) throw Object.assign(new Error('closed'), { name: 'AbortError' }); });
+    wrap(<Settings />);
+    click(await screen.findByRole('button', { name: 'Отправить копию' }).then((b) => b.textContent!));
+    await waitFor(async () => expect(await getBackupInfo()).toEqual({}));
+    expect(screen.getByText('Копий ещё не было')).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    closed = false;
+    click('Отправить копию');
+    expect(await screen.findByText(`Последняя копия: ${today()}`)).toBeTruthy();
+  });
+
+  test('settings: a failed share says to save a file instead', async () => {
+    canShare(async () => { throw Object.assign(new Error('x'), { name: 'NotAllowedError' }); });
+    wrap(<Settings />);
+    click(await screen.findByRole('button', { name: 'Отправить копию' }).then((b) => b.textContent!));
+    expect((await screen.findByRole('alert')).textContent).toMatch('Сохраните её в файл');
+  });
+
+  test('settings: the file picker also takes the .txt copy sent from the phone', async () => {
+    wrap(<Settings />);
+    const input = (await screen.findByLabelText('Загрузить из файла')) as HTMLInputElement;
+    expect(input.accept).toContain('.txt');
+  });
+
+  test('settings: loading a copy made before dates were kept shows no date', async () => {
+    const old = JSON.stringify(await exportAll(past));
+    await markBackup(past);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    wrap(<Settings />);
+    expect(await screen.findByText(`Последняя копия: ${formatBackupDate(past.toISOString())}`)).toBeTruthy();
+    const input = screen.getByLabelText('Загрузить из файла') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File([old], 'arabic-backup.txt', { type: 'text/plain' })] } });
+    expect(await screen.findByText('Копий ещё не было')).toBeTruthy();
+  });
+
+  test('today: no reminder before three lessons', async () => {
+    for (const id of ['r0.1', 'r0.2']) await saveLessonResult(id, 1, past);
+    wrap(<Today />);
+    await screen.findByText('Цель дня');
+    expect(screen.queryByText('Сохраните копию прогресса')).toBeNull();
+  });
+
+  test('today: after three lessons a card asks for a copy; «Позже» puts it off and it stays hidden', async () => {
+    await threeLessons();
+    wrap(<Today />);
+    expect(await screen.findByText('Сохраните копию прогресса')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Сохранить в файл' })).toBeTruthy();
+    click('Позже');
+    await waitFor(() => expect(screen.queryByText('Сохраните копию прогресса')).toBeNull());
+    expect((await getBackupInfo()).snoozedUntil).toBeTruthy();
+    cleanup();
+    wrap(<Today />);
+    await screen.findByText('Цель дня');
+    expect(screen.queryByText('Сохраните копию прогресса')).toBeNull();
+  });
+
+  test('today: sending the copy from the card records it and hides the card', async () => {
+    await threeLessons();
+    canShare(async () => {});
+    wrap(<Today />);
+    click(await screen.findByRole('button', { name: 'Отправить копию' }).then((b) => b.textContent!));
+    await waitFor(() => expect(screen.queryByText('Сохраните копию прогресса')).toBeNull());
+    expect((await getBackupInfo()).lastBackup).toBeTruthy();
+  });
 });

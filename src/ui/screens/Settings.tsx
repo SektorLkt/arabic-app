@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { quran } from '../../content/index';
-import { backupFileName, exportAll, importAll, parseBackup } from '../../lib/backup';
-import { clearReports, listReports } from '../../lib/repo';
+import { formatBackupDate, importAll, parseBackup } from '../../lib/backup';
+import { clearReports, getBackupInfo, listReports } from '../../lib/repo';
 import { closeDb } from '../../lib/db';
 import { isPersisted, requestPersist } from '../../lib/storage';
 import { localDay } from '../../lib/dates';
@@ -9,6 +9,7 @@ import { useApp } from '../state';
 import { useAsync } from '../useAsync';
 import { ArabicText } from '../components/ArabicText';
 import { downloadText } from '../download';
+import { canShareBackup, saveBackup } from '../backupActions';
 import { Icon } from '../components/Icon';
 import { VoiceHelp } from '../components/VoiceHelp';
 
@@ -28,11 +29,22 @@ function NumberField({ label, value, min, max, onChange }: { label: string; valu
 export function Settings() {
   const { settings, setSettings, tts, refresh, version } = useApp();
   const [tick, setTick] = useState(0);
-  const { data } = useAsync(() => Promise.all([listReports(), isPersisted()]), [tick, version]);
+  const { data } = useAsync(() => Promise.all([listReports(), isPersisted(), getBackupInfo()]), [tick, version]);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const reports = data?.[0] ?? [];
   const persisted = data?.[1] ?? false;
+  const lastBackup = data?.[2].lastBackup;
+  const share = canShareBackup();
   const update = (patch: Partial<typeof settings>) => setSettings({ ...settings, ...patch });
+
+  const backup = async (mode: 'share' | 'download') => {
+    setMessage(null);
+    try {
+      if (await saveBackup(mode, new Date())) setTick((t) => t + 1);
+    } catch (err) {
+      setMessage({ ok: false, text: err instanceof Error ? err.message : 'Не удалось сохранить копию.' });
+    }
+  };
 
   const onImport = async (e: Event) => {
     const input = e.target as HTMLInputElement;
@@ -93,13 +105,21 @@ export function Settings() {
         <p class="small" style={{ margin: 0 }}>
           Прогресс хранится только на этом устройстве. Делайте резервную копию, чтобы не потерять его и чтобы перенести на другое устройство.
         </p>
-        <button type="button" class="btn secondary" onClick={async () => {
-          const now = new Date();
-          downloadText(backupFileName(now), JSON.stringify(await exportAll(now)));
-        }}>Сохранить прогресс в файл</button>
+        {data && (
+          <p class="small" style={{ margin: 0 }}>
+            {lastBackup ? `Последняя копия: ${formatBackupDate(lastBackup)}` : 'Копий ещё не было'}
+          </p>
+        )}
+        {share && (
+          <button type="button" class="btn" onClick={() => backup('share')}>Отправить копию</button>
+        )}
+        {share && (
+          <p class="small muted" style={{ margin: 0 }}>Например, себе в Telegram, на Google Диск или почту — так копия будет не только на этом телефоне.</p>
+        )}
+        <button type="button" class="btn secondary" onClick={() => backup('download')}>Сохранить прогресс в файл</button>
         <label class="btn ghost" style={{ textAlign: 'center' }}>
           Загрузить из файла
-          <input type="file" accept="application/json,.json" aria-label="Загрузить из файла" style={{ display: 'none' }} onChange={onImport} />
+          <input type="file" accept="application/json,.json,text/plain,.txt" aria-label="Загрузить из файла" style={{ display: 'none' }} onChange={onImport} />
         </label>
         {message && <p class="small" role="alert" style={{ color: message.ok ? 'var(--ok)' : 'var(--bad)' }}>{message.text}</p>}
         <p class="small">

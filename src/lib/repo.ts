@@ -1,6 +1,7 @@
 import { openDb } from './db';
 import type { CardRecord, DayLog, QueueItem } from './types';
 import type { ReaderData } from './reader';
+import { snoozeUntil, type BackupInfo } from './backup';
 import { TEST_PASS } from './types';
 
 export interface Settings {
@@ -31,6 +32,16 @@ export async function getSettings(): Promise<Settings> {
 }
 export async function saveSettings(s: Settings): Promise<void> {
   await (await openDb()).put('meta', s, 'settings');
+}
+
+export async function getBackupInfo(): Promise<BackupInfo> {
+  return ((await (await openDb()).get('meta', 'backup')) as BackupInfo | undefined) ?? {};
+}
+export async function markBackup(now: Date): Promise<void> {
+  await (await openDb()).put('meta', { ...(await getBackupInfo()), lastBackup: now.toISOString() }, 'backup');
+}
+export async function snoozeBackup(now: Date): Promise<void> {
+  await (await openDb()).put('meta', { ...(await getBackupInfo()), snoozedUntil: snoozeUntil(now) }, 'backup');
 }
 
 export async function getLessonProgress(): Promise<Record<string, LessonProgress>> {

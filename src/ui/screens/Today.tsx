@@ -1,5 +1,7 @@
+import { useState } from 'preact/hooks';
 import { course, wordsById } from '../../content/index';
-import { allCards, getDays, getLessonProgress, getSettings, getTestProgress, listMistakes } from '../../lib/repo';
+import { allCards, getBackupInfo, getDays, getLessonProgress, getSettings, getTestProgress, listMistakes, snoozeBackup } from '../../lib/repo';
+import { backupDue } from '../../lib/backup';
 import { dueNow, reviewWords } from '../../lib/progress';
 import { isNew } from '../../lib/srs';
 import { localDay, streak } from '../../lib/streak';
@@ -12,11 +14,12 @@ import { Icon } from '../components/Icon';
 import { ruDays } from '../../lib/plural';
 import { lessonPreview } from '../../lib/preview';
 import { VoiceHelp } from '../components/VoiceHelp';
+import { canShareBackup, saveBackup } from '../backupActions';
 
 async function load() {
   const now = new Date();
-  const [lessons, tests, cards, days, mistakes, settings, rw] = await Promise.all([
-    getLessonProgress(), getTestProgress(), allCards(), getDays(), listMistakes(1), getSettings(), reviewWords(),
+  const [lessons, tests, cards, days, mistakes, settings, rw, backup] = await Promise.all([
+    getLessonProgress(), getTestProgress(), allCards(), getDays(), listMistakes(1), getSettings(), reviewWords(), getBackupInfo(),
   ]);
   const newCustom = cards.filter((c) => c.source === 'custom' && isNew(c) && rw.words.custom.has(c.wordId)
     && rw.activeLists.has(rw.words.custom.get(c.wordId)!.listId)).length;
@@ -30,6 +33,7 @@ async function load() {
     hasMistakes: mistakes.length > 0,
     dailyLessons: settings.dailyLessons,
     voiceHintHidden: settings.voiceHintHidden,
+    backupDue: backupDue(now, { ...backup, lessonsDone: Object.keys(lessons).length }),
   };
 }
 
@@ -39,6 +43,17 @@ export function Today() {
   const goal = data ? (data.remaining > 0 ? data.dailyLessons : 0) : 0;
   const doneLessons = data ? Math.min(data.today.lessons, data.dailyLessons) : 0;
   const preview = data?.next ? lessonPreview(data.next, wordsById) : [];
+  const [backupHidden, setBackupHidden] = useState(false);
+  const [backupError, setBackupError] = useState('');
+  const share = canShareBackup();
+  const saveCopy = async () => {
+    setBackupError('');
+    try {
+      if (await saveBackup(share ? 'share' : 'download', new Date())) setBackupHidden(true);
+    } catch (err) {
+      setBackupError(err instanceof Error ? err.message : 'Не удалось сохранить копию.');
+    }
+  };
   return (
     <main class="screen">
       <div class="today-head">
@@ -69,6 +84,22 @@ export function Today() {
             </button>
           ) : (
             <div class="card"><p style={{ margin: 0 }}>Все уроки пройдены. Повторяйте слова и загляните в раздел «Коран».</p></div>
+          )}
+
+          {data.backupDue && !backupHidden && (
+            <section class="card backup-hint">
+              <h2 class="voice-title">Сохраните копию прогресса</h2>
+              <p class="muted small voice-why">
+                Прогресс хранится только на этом телефоне. {share
+                  ? 'Отправьте копию себе — в Telegram, на Google Диск или почту.'
+                  : 'Сохраните файл с копией, чтобы не потерять его.'}
+              </p>
+              {backupError && <p class="small" role="alert" style={{ color: 'var(--bad)' }}>{backupError}</p>}
+              <div class="voice-actions">
+                <button type="button" class="btn secondary" onClick={saveCopy}>{share ? 'Отправить копию' : 'Сохранить в файл'}</button>
+                <button type="button" class="btn ghost" onClick={async () => { await snoozeBackup(new Date()); setBackupHidden(true); }}>Позже</button>
+              </div>
+            </section>
           )}
 
           {ttsChecked && !tts && !settings.voiceHintHidden && !data.voiceHintHidden && (
